@@ -152,7 +152,7 @@ func _build_mobile_controls() -> void:
 	layer.visible = OS.has_feature("mobile")
 
 	mobile_button = Button.new()
-	mobile_button.text = "МАСКИРОВКА  [E]"
+	mobile_button.text = "ВЗЯТЬ / СПРЯТАТЬ"
 	mobile_button.custom_minimum_size = Vector2(142, 58)
 	mobile_button.anchor_left = 1.0
 	mobile_button.anchor_top = 1.0
