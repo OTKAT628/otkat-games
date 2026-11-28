@@ -28,12 +28,20 @@ func _run_smoke_test() -> void:
 	if not game.player.body_visual.material_override.albedo_color.is_equal_approx(Color("#54c8c0")):
 		_fail("The survivor body palette did not change.")
 		return
+	if game.player.body_visual.get_node_or_null("CosmeticAccessory/SignalAntenna") == null:
+		_fail("The neon outfit antenna accessory did not appear.")
+		return
 	if not CharacterCosmetics.apply_to(game.player, "survivor_default"):
 		_fail("The default survivor outfit did not restore.")
 		return
 	game.inventory.unlock_character_skin("survivor_neon")
 	if not game.inventory.equip_character_skin("survivor_neon") or game.inventory.equipped_character_skin != "survivor_neon":
 		_fail("Character skin ownership/equip did not persist.")
+		return
+	var inventory_script = load("res://scripts/cosmetic_inventory.gd")
+	var reloaded_inventory = inventory_script.new()
+	if not reloaded_inventory.owns_character_skin("survivor_neon") or reloaded_inventory.equipped_character_skin != "survivor_neon":
+		_fail("Character skin inventory did not survive reload.")
 		return
 	if MapRegistry.get_maps().size() < 3:
 		_fail("The playable map variant catalog is incomplete.")
