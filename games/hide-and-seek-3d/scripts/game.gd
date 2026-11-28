@@ -685,7 +685,11 @@ func _show_controls_help() -> void:
 		[{"text": "НАЗАД", "action": Callable(self, "_build_main_menu")}]
 	)
 
-func _start_round() -> void:
+func _start_round(sync_from_host: bool = false) -> void:
+	if friends_network.connection_active and not friends_network.room_host and not sync_from_host:
+		if is_instance_valid(friends_status_label):
+			friends_status_label.text = "Ожидаем, пока ведущий начнёт раунд."
+		return
 	if friends_network.room_host and friends_network.connection_active:
 		friends_network.rpc("_begin_round_on_clients")
 	if is_instance_valid(screen_layer):
