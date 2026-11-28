@@ -129,6 +129,7 @@ func _ready() -> void:
 	_load_selected_map()
 	_build_world()
 	_spawn_characters()
+	_restore_secret_quest_objects()
 	_hide_collected_map_easter_egg()
 	_reset_loot_caches()
 	_build_hud()
@@ -139,7 +140,6 @@ func _build_world() -> void:
 	mall.name = "AbandonedShoppingMall"
 	add_child(mall)
 	mall.build(selected_map_id)
-	_restore_secret_quest_objects()
 	extraction_area = Area3D.new()
 	extraction_area.name = "ExtractionZone"
 	extraction_area.position = Vector3(0, 1.0, -32.0)
@@ -918,6 +918,7 @@ func _cycle_map() -> void:
 		remove_child(extraction_area)
 		extraction_area.queue_free()
 	_build_world()
+	_restore_secret_quest_objects()
 	_hide_collected_map_easter_egg()
 	player.global_position = Vector3(-23.0, 0.1, 17.0)
 	hunter.global_position = Vector3(23.0, 0.1, -17.0)
