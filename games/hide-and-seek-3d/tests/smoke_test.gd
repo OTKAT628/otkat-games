@@ -181,6 +181,20 @@ func _run_smoke_test() -> void:
 		_fail("Whistle round limit did not prevent extra rewards.")
 		return
 	game.call("_leave_disguise")
+	var initial_signal_credits: int = game.inventory.credits
+	game.call("_select_signal_effect", 1)
+	if not game.inventory.owns_signal_effect("loud_whistle") or game.inventory.equipped_signal_effect != "loud_whistle" or game.inventory.credits != initial_signal_credits - 35:
+		_fail("Signal effect purchase or equip did not persist in inventory.")
+		return
+	game.call("_select_signal_effect", 2)
+	if not game.inventory.owns_signal_effect("confetti_pop"):
+		_fail("Confetti effect could not be unlocked.")
+		return
+	game.call("_select_signal_effect", 3)
+	if not game.inventory.owns_signal_effect("sky_balloon"):
+		_fail("Balloon effect could not be unlocked.")
+		return
+	game.call("_select_signal_effect", 0)
 	game.round_active = false
 	game.finished = false
 
