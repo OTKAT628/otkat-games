@@ -181,6 +181,27 @@ func _build_debris() -> void:
 		var size := Vector3(rng.randf_range(0.2, 1.0), rng.randf_range(0.08, 0.35), rng.randf_range(0.2, 0.9))
 		_box("ConcreteDebris", size, Vector3(x, size.y * 0.5, z), rubble if i % 3 else paper, false)
 
+func _is_clear_prop_position(candidate: Vector3) -> bool:
+	if absf(candidate.x) > 19.5 or absf(candidate.z) > 21.0:
+		return false
+	if absf(candidate.x) < 7.0 and absf(candidate.z) < 5.0:
+		return false
+	if candidate.distance_to(Vector3(-3.5, 0.0, 1.5)) < 4.6:
+		return false
+	if candidate.distance_to(Vector3(13.5, 0.0, 5.0)) < 5.8:
+		return false
+	for pillar_x in [-27.0, -18.0, -9.0, 9.0, 18.0, 27.0]:
+		for pillar_z in [-19.0, 19.0]:
+			if candidate.distance_to(Vector3(pillar_x, 0.0, pillar_z)) < 1.8:
+				return false
+	for shop_z in [-15.0, -1.0, 13.0]:
+		if absf(candidate.x) > 19.8 and absf(candidate.z - shop_z) < 2.0:
+			return false
+	for existing in disguise_points:
+		if candidate.distance_to(existing) < 2.8:
+			return false
+	return true
+
 func _build_props() -> void:
 	var colors := [
 		_material(Color("#7b6a51")), _material(Color("#526c69")),
@@ -190,25 +211,14 @@ func _build_props() -> void:
 	for i in range(30):
 		var pos := Vector3.ZERO
 		var found_position := false
-		for attempt in range(36):
-			var x := rng.randf_range(-27.0, 27.0)
-			var z := rng.randf_range(-20.0, 20.0)
-			if absf(x) < 7.0 and absf(z) < 5.0:
-				z = 9.0 if z >= 0.0 else -9.0
-			if x > 10.0 and x < 18.0 and z > -2.0 and z < 12.0:
-				z = 14.0 if z >= 5.0 else -6.0
-			var candidate := Vector3(x, 0.0, z)
-			var overlaps_existing := false
-			for existing in disguise_points:
-				if candidate.distance_to(existing) < 2.4:
-					overlaps_existing = true
-					break
-			if not overlaps_existing:
+		for attempt in range(100):
+			var candidate := Vector3(rng.randf_range(-19.0, 19.0), 0.0, rng.randf_range(-21.0, 21.0))
+			if _is_clear_prop_position(candidate):
 				pos = candidate
 				found_position = true
 				break
 		if not found_position:
-			pos = Vector3(-26.0 + float(i % 6) * 10.0, 0.0, -18.0 + float(floori(float(i) / 6.0)) * 7.0)
+			continue
 		var kind := i % 5
 		match kind:
 			0:
