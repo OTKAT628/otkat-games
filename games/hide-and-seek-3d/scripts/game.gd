@@ -964,7 +964,33 @@ func _whistle_for_help() -> void:
 	_spawn_signal_effect(str(effect.id))
 	hud_status.text = "%s: +%d КРЕДИТОВ. Охотник услышал сигнал! (%d/3)" % [str(effect.name).to_upper(), int(effect.reward), whistles_used_this_round]
 
+func _play_signal_tone(effect_id: String) -> void:
+	var sample_rate := 22050
+	var duration := 0.62 if effect_id == "loud_whistle" else 0.32
+	var frequency := 1320.0 if effect_id == "loud_whistle" else 1850.0
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for sample_index in range(sample_count):
+		var progress := float(sample_index) / float(sample_count)
+		var envelope := (1.0 - progress) * minf(1.0, progress * 24.0)
+		var sample_value := int(sin(TAU * frequency * float(sample_index) / float(sample_rate)) * envelope * 23000.0)
+		pcm.encode_s16(sample_index * 2, sample_value)
+	var whistle_stream := AudioStreamWAV.new()
+	whistle_stream.format = AudioStreamWAV.FORMAT_16_BITS
+	whistle_stream.mix_rate = sample_rate
+	whistle_stream.stereo = false
+	whistle_stream.data = pcm
+	var audio := AudioStreamPlayer3D.new()
+	audio.name = "SignalWhistleAudio"
+	audio.stream = whistle_stream
+	audio.volume_db = 2.0 if effect_id == "loud_whistle" else -4.0
+	audio.finished.connect(audio.queue_free)
+	add_child(audio)
+	audio.play()
+
 func _spawn_signal_effect(effect_id: String) -> void:
+	_play_signal_tone(effect_id)
 	var effect_root := Node3D.new()
 	effect_root.name = "SignalEffect"
 	effect_root.global_position = player.global_position + Vector3.UP * 0.8
