@@ -272,6 +272,49 @@ func _run_smoke_test() -> void:
 	if not game._try_interact_with_world_object() or not game.achievements.has(game.selected_map_id + "_egg"):
 		_fail("The map Easter egg did not unlock its achievement.")
 		return
+	if game.selected_map_id == "mall_abandoned":
+		var parts: Array[Node3D] = []
+		var vending: Node3D
+		var door: Node3D
+		var reward: Node3D
+		for item in game.mall.interactable_nodes:
+			if not is_instance_valid(item):
+				continue
+			match str(item.get_meta("interaction_kind", "")):
+				"relay_part": parts.append(item)
+				"vending": vending = item
+				"secret_door": door = item
+				"secret_reward": reward = item
+		if parts.size() != 3 or vending == null or door == null or reward == null:
+			_fail("The abandoned mall repair quest is missing parts, trade machine, door or reward.")
+			return
+		game.secret_parts.clear()
+		game.secret_module_ready = false
+		game.secret_door_open = false
+		game.secret_reward_claimed = false
+		for part in parts:
+			game.player.global_position = part.global_position
+			if not game._try_interact_with_world_object():
+				_fail("Could not collect a repair part.")
+				return
+		if game.secret_parts.size() != 3:
+			_fail("Three repair parts were not collected.")
+			return
+		game.player.global_position = vending.global_position
+		game._try_interact_with_world_object()
+		if not game.secret_module_ready:
+			_fail("Trading the three parts at the vending machine did not create the power module.")
+			return
+		game.player.global_position = door.global_position
+		game._try_interact_with_world_object()
+		if not game.secret_door_open:
+			_fail("The power module did not open the maintenance door.")
+			return
+		game.player.global_position = reward.global_position
+		game._try_interact_with_world_object()
+		if not game.secret_reward_claimed or not game.achievements.has("secret_room_reward"):
+			_fail("The hidden OTKAT relic did not grant its reward and achievement.")
+			return
 	game.round_active = false
 	game.finished = false
 
