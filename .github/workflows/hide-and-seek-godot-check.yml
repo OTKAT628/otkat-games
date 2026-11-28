@@ -33,5 +33,23 @@ jobs:
       - name: Run gameplay smoke tests
         run: godot --headless --path games/hide-and-seek-3d --script res://tests/smoke_test.gd
 
+      - name: Install virtual display for screenshots
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Capture main menu and gameplay frames
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a godot --path games/hide-and-seek-3d --script res://tests/capture_screenshots.gd
+
+      - name: Upload game screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: otkat-hide-and-seek-screenshots
+          path: /tmp/otkat-hide-seek-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Launch main scene headlessly
         run: godot --headless --path games/hide-and-seek-3d --quit-after 5
