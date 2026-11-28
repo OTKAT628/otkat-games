@@ -9,6 +9,8 @@ var owned_skins: Array[String] = []
 var equipped_skins: Dictionary = {}
 var owned_character_skins: Array[String] = []
 var equipped_character_skin: String = "survivor_default"
+var owned_signal_effects: Array[String] = ["basic_whistle"]
+var equipped_signal_effect: String = "basic_whistle"
 var credits: int = 0
 
 func _init() -> void:
@@ -55,6 +57,21 @@ func equip_character_skin(skin_id: String) -> bool:
 	save_inventory()
 	return true
 
+func owns_signal_effect(effect_id: String) -> bool:
+	return owned_signal_effects.has(effect_id)
+
+func unlock_signal_effect(effect_id: String) -> void:
+	if not owns_signal_effect(effect_id):
+		owned_signal_effects.append(effect_id)
+		save_inventory()
+
+func equip_signal_effect(effect_id: String) -> bool:
+	if not owns_signal_effect(effect_id):
+		return false
+	equipped_signal_effect = effect_id
+	save_inventory()
+	return true
+
 func add_credits(amount: int) -> void:
 	credits = maxi(0, credits + amount)
 	save_inventory()
@@ -68,13 +85,15 @@ func spend_credits(amount: int) -> bool:
 
 func save_inventory() -> void:
 	var payload := {
-		"version": 2,
+		"version": 3,
 		"credits": credits,
 		"owned_weapons": owned_weapons,
 		"owned_skins": owned_skins,
 		"equipped_skins": equipped_skins,
 		"owned_character_skins": owned_character_skins,
-		"equipped_character_skin": equipped_character_skin
+		"equipped_character_skin": equipped_character_skin,
+		"owned_signal_effects": owned_signal_effects,
+		"equipped_signal_effect": equipped_signal_effect
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -101,6 +120,14 @@ func load_inventory() -> void:
 	for item in parsed.get("owned_character_skins", []):
 		owned_character_skins.append(str(item))
 	equipped_character_skin = str(parsed.get("equipped_character_skin", "survivor_default"))
+	owned_signal_effects.clear()
+	for effect_id in parsed.get("owned_signal_effects", ["basic_whistle"]):
+		owned_signal_effects.append(str(effect_id))
+	if not owned_signal_effects.has("basic_whistle"):
+		owned_signal_effects.append("basic_whistle")
+	equipped_signal_effect = str(parsed.get("equipped_signal_effect", "basic_whistle"))
+	if not owned_signal_effects.has(equipped_signal_effect):
+		equipped_signal_effect = "basic_whistle"
 	if not owned_character_skins.has("survivor_default"):
 		owned_character_skins.append("survivor_default")
 	if not owned_character_skins.has(equipped_character_skin):
