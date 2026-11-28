@@ -19,20 +19,20 @@
 - Usable Apocalypse starter sidearm with firing, ammo, reserve, reload, mobile controls, raycast hits and hunter damage.
 - Three active survivor abilities: decoy, freeze and bag/slow, with cooldown handling.
 - Easy/normal/hard difficulty presets saved locally; hunter speed, patrol speed, detection range and round duration change with difficulty.
-- Local profile save for wins, losses, selected weapon and four starter achievements: first hide, first ability, first win and hunter slayer. Win/loss credit rewards.
+- Local profile save for wins, losses, selected weapon and five starter achievements: first cache, first hide, first ability, first win and hunter slayer. Win/loss credit rewards.
 - Credit-only Apocalypse armory with weapon unlocks and cosmetic weapon skins; no real-money store.
 - Headless gameplay smoke assertions in `tests/smoke_test.gd`.
 - GitHub Actions workflow imports the project, runs gameplay smoke tests and launches the main scene headlessly.
 
 ## Not yet verified
-The assistant environment does not have Godot installed, so no local Godot parser or runtime test has been performed. GitHub Actions has not yet returned a completed run for the current source revision. The project still needs an actual Android device test. No APK/EXE is being presented as ready.
+The assistant environment does not have Godot installed, so no local Godot parser or runtime test has been performed. GitHub Actions runs have been created but remain queued; no completed pass is confirmed for the current source revision. The project still needs an actual Android device test. No APK/EXE is being presented as ready.
 
 ## Still not complete
 - Online multiplayer, room codes, Quick Join, reconnect and authoritative server validation.
 - Six finished worlds and the 72-map target.
 - Final authored survivor/hunter models, animation sets, optimized production props and final materials.
 - Full roster of weapons across all worlds, weapon animations, hit effects and finished combat balancing.
-- Character cosmetics, achievements, cloud progression, persistent online inventory and OTKAT ID integration.
+- Character cosmetics, expanded achievement set, cloud progression, persistent online inventory and OTKAT ID integration.
 
 ## Next gates
 1. Get the Godot 4.7.2 import and gameplay smoke tests passing; fix every parser/runtime error.
