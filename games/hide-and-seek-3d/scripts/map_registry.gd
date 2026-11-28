@@ -8,6 +8,12 @@ const MAPS := [
 	{"id":"mall_neon","name":"ТЦ: неоновая ночь","description":"Цветные вывески и холодные неоновые акценты в пустом атриуме.","lighting":"neon"}
 ]
 
+static func has_map(map_id: String) -> bool:
+	for map_data in MAPS:
+		if str(map_data.id) == map_id:
+			return true
+	return false
+
 static func get_maps() -> Array:
 	return MAPS.duplicate(true)
 
