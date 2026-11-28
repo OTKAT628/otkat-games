@@ -3,6 +3,8 @@ class_name AbandonedMallBuilder
 
 var disguise_points: Array[Vector3] = []
 var disguise_kinds: Array[int] = []
+var interactable_nodes: Array[Node3D] = []
+var easter_egg_node: Node3D
 var rng := RandomNumberGenerator.new()
 var exit_gate_visual: MeshInstance3D
 var exit_gate_body: StaticBody3D
@@ -15,6 +17,7 @@ func build(map_id: String = "mall_abandoned") -> void:
 	_build_shops()
 	_build_debris()
 	_build_props()
+	_build_interactables(map_id)
 	_build_overgrowth()
 	_build_atmosphere_details()
 	_build_otkat_visual_upgrade()
@@ -285,6 +288,79 @@ func _build_props() -> void:
 				_box("LostSuitcase", Vector3(0.85, 0.55, 0.48), pos + Vector3(0, 0.28, 0), colors[i % colors.size()])
 		disguise_points.append(pos + Vector3(0, 0.5, 0))
 		disguise_kinds.append(kind)
+
+func _create_interactable(object_name: String, kind: String, title: String, point: Vector3, color: Color, size: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = object_name
+	root.position = point
+	root.set_meta("interaction_kind", kind)
+	root.set_meta("interaction_title", title)
+	var visual := MeshInstance3D.new()
+	visual.name = "Visual"
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.material_override = _material(color, 0.62, 0.12)
+	root.add_child(visual)
+	var body := StaticBody3D.new()
+	body.name = "CollisionBody"
+	var shape := CollisionShape3D.new()
+	var collision := BoxShape3D.new()
+	collision.size = size
+	shape.shape = collision
+	body.add_child(shape)
+	root.add_child(body)
+	add_child(root)
+	interactable_nodes.append(root)
+	return root
+
+func _build_interactables(map_id: String) -> void:
+	interactable_nodes.clear()
+	var vending := _create_interactable("BrokenVendingMachine", "vending", "Старый торговый автомат", Vector3(-23.0, 1.15, -8.0), Color("#477b78"), Vector3(1.05, 2.3, 0.82))
+	var screen := MeshInstance3D.new()
+	var screen_mesh := BoxMesh.new()
+	screen_mesh.size = Vector3(0.68, 0.72, 0.035)
+	screen.mesh = screen_mesh
+	screen.material_override = _material(Color("#8bc9b7"), 0.24, 0.18)
+	screen.position = Vector3(0.0, 0.35, -0.43)
+	vending.add_child(screen)
+	var trash := _create_interactable("LooseTrashBin", "trash", "Мусорная корзина", Vector3(18.0, 0.42, 16.0), Color("#59615c"), Vector3(0.72, 0.84, 0.72))
+	var lid := MeshInstance3D.new()
+	var lid_mesh := CylinderMesh.new()
+	lid_mesh.top_radius = 0.42
+	lid_mesh.bottom_radius = 0.42
+	lid_mesh.height = 0.09
+	lid.mesh = lid_mesh
+	lid.material_override = _material(Color("#343a3b"), 0.48, 0.4)
+	lid.position.y = 0.47
+	trash.add_child(lid)
+	var planter := _create_interactable("LooseFlowerPlanter", "planter", "Цветочный горшок", Vector3(-14.0, 0.42, -13.0), Color("#765847"), Vector3(0.92, 0.84, 0.92))
+	var flower := MeshInstance3D.new()
+	var flower_mesh := SphereMesh.new()
+	flower_mesh.radius = 0.42
+	flower_mesh.height = 0.82
+	flower.mesh = flower_mesh
+	flower.material_override = _material(Color("#a56bb9"))
+	flower.position.y = 0.68
+	planter.add_child(flower)
+	var egg_positions := {
+		"mall_abandoned": Vector3(9.2, 0.38, -7.4),
+		"mall_blackout": Vector3(-8.6, 0.38, 15.8),
+		"mall_neon": Vector3(21.0, 0.38, -17.5)
+	}
+	var egg_names := {
+		"mall_abandoned": "Старая маска шута",
+		"mall_blackout": "Погасший кристалл",
+		"mall_neon": "Неоновая эмблема"
+	}
+	easter_egg_node = _create_interactable("HiddenEasterEgg", "easter_egg", str(egg_names.get(map_id, "Секрет OTKAT")), egg_positions.get(map_id, Vector3(9.2, 0.38, -7.4)), Color("#e8c34f"), Vector3(0.42, 0.42, 0.42))
+	easter_egg_node.set_meta("easter_map_id", map_id)
+	var glow := OmniLight3D.new()
+	glow.name = "EasterEggGlow"
+	glow.light_color = Color("#f4ca58")
+	glow.light_energy = 0.48
+	glow.omni_range = 2.2
+	easter_egg_node.add_child(glow)
 
 func _build_overgrowth() -> void:
 	var mold_dark := _material(Color("#293d32"), 0.98)
