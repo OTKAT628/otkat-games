@@ -1020,9 +1020,10 @@ func _show_profile() -> void:
 			achievement_text += ", " + unlocked_names[i]
 	_show_screen(
 		"ПРОФИЛЬ ВЫЖИВШЕГО",
-		"Победы: %d\nПоражения: %d\nКредиты: %d\nТестовые очки: %d\nОружие открыто: %d\nСкины оружия: %d\nОблики персонажа: %d\nДостижения: %d\n%s\n\nВыбранное оружие: %s" % [
+		"Победы: %d\nПоражения: %d\nКредиты: %d\nТестовые очки: %d\nОружие открыто: %d\nСкины оружия: %d\nОблики персонажа: %d\nДостижения: %d\nСекретная реликвия: %s\nДетали реле: %d/3\n%s\n\nВыбранное оружие: %s" % [
 			total_wins, total_losses, inventory.credits, dev_test_points, inventory.owned_weapons.size(),
-			inventory.owned_skins.size(), inventory.owned_character_skins.size(), achievements.size(), achievement_text, selected_weapon_id
+			inventory.owned_skins.size(), inventory.owned_character_skins.size(), achievements.size(),
+			("Найдена" if secret_reward_claimed else "Не найдена"), secret_parts.size(), achievement_text, selected_weapon_id
 		],
 		[{"text": "НАЗАД", "action": Callable(self, "_build_main_menu")}]
 	)
