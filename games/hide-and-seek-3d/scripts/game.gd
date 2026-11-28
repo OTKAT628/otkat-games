@@ -7,6 +7,7 @@ const AbilityManager = preload("res://scripts/prop_abilities.gd")
 const WeaponRuntime = preload("res://scripts/weapon_runtime.gd")
 const ArsenalRegistry = preload("res://scripts/arsenal_registry.gd")
 const InventoryManager = preload("res://scripts/cosmetic_inventory.gd")
+const FriendsNetwork = preload("res://scripts/friends_network.gd")
 
 const PREP_TIME := 12.0
 const ROUND_TIME := 150.0
@@ -60,8 +61,16 @@ var hud_status: Label
 var hud_hint: Label
 var stamina_label: Label
 var screen_layer: CanvasLayer
+var friends_network: OtkatFriendsNetwork
+var friends_address_input: LineEdit
+var friends_port_input: LineEdit
+var friends_status_label: Label
 
 func _ready() -> void:
+	friends_network = FriendsNetwork.new()
+	friends_network.name = "FriendsNetwork"
+	add_child(friends_network)
+	friends_network.connection_status_changed.connect(_on_friends_connection_status)
 	_build_world()
 	_spawn_characters()
 	_reset_loot_caches()
@@ -308,6 +317,7 @@ func _build_main_menu() -> void:
 		"ЗАБРОШЕННЫЙ ТОРГОВЫЙ ЦЕНТР\n\nТы — выживший. У тебя 12 секунд, чтобы спрятаться среди предметов. Затем охотник начнёт патрулировать и искать тебя. Переживи охоту, дождись открытия северного выхода и доберись до ворот!",
 		[
 			{"text": "НАЧАТЬ ИГРУ", "action": Callable(self, "_start_round")},
+			{"text": "ИГРА С ДРУЗЬЯМИ", "action": Callable(self, "_show_friends_menu")},
 			{"text": "КАК ИГРАТЬ", "action": Callable(self, "_show_controls_help")},
 			{"text": "АРСЕНАЛ", "action": Callable(self, "_show_armory")},
 			{"text": "ПРОФИЛЬ", "action": Callable(self, "_show_profile")},
@@ -316,6 +326,115 @@ func _build_main_menu() -> void:
 		]
 	)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _show_friends_menu() -> void:
+	if is_instance_valid(screen_layer):
+		screen_layer.queue_free()
+	screen_layer = CanvasLayer.new()
+	screen_layer.name = "FriendsMenu"
+	screen_layer.layer = 20
+	add_child(screen_layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.02, 0.028, 0.9)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen_layer.add_child(shade)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var panel_size := Vector2(minf(560.0, viewport_size.x - 24.0), minf(610.0, viewport_size.y - 24.0))
+	panel.position = -panel_size * 0.5
+	panel.custom_minimum_size = panel_size
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#171d22")
+	style.border_color = Color("#d7ae42")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 22
+	style.content_margin_right = 22
+	style.content_margin_top = 20
+	style.content_margin_bottom = 20
+	panel.add_theme_stylebox_override("panel", style)
+	screen_layer.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 9)
+	panel.add_child(column)
+	var title := Label.new()
+	title.text = "ИГРА С ДРУЗЬЯМИ"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 25)
+	title.add_theme_color_override("font_color", Color("#f3d16b"))
+	column.add_child(title)
+	var help := Label.new()
+	help.text = "Создай комнату или подключись к другу. Порт по умолчанию: 24560 (UDP). В одной комнате до 12 игроков. В одной Wi-Fi сети укажи локальный IP хоста. Для игры через интернет хосту может потребоваться проброс UDP-порта 24560 на роутере."
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.add_theme_font_size_override("font_size", 14)
+	column.add_child(help)
+	var address_label := Label.new()
+	address_label.text = "IP-АДРЕС ХОСТА (для подключения)"
+	column.add_child(address_label)
+	friends_address_input = LineEdit.new()
+	friends_address_input.placeholder_text = "Например, 192.168.1.25"
+	friends_address_input.custom_minimum_size.y = 42
+	column.add_child(friends_address_input)
+	var port_label := Label.new()
+	port_label.text = "UDP-ПОРТ"
+	column.add_child(port_label)
+	friends_port_input = LineEdit.new()
+	friends_port_input.text = str(FriendsNetwork.DEFAULT_PORT)
+	friends_port_input.custom_minimum_size.y = 42
+	friends_port_input.input_type = LineEdit.INPUT_TYPE_NUMBER
+	column.add_child(friends_port_input)
+	friends_status_label = Label.new()
+	friends_status_label.text = "Не подключено. Интернет-релей и автоматические коды приглашения пока не подключены."
+	friends_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	friends_status_label.add_theme_color_override("font_color", Color("#d9bd78"))
+	column.add_child(friends_status_label)
+	var host_button := Button.new()
+	host_button.text = "СОЗДАТЬ КОМНАТУ"
+	host_button.custom_minimum_size.y = 46
+	host_button.pressed.connect(_host_friends_room)
+	column.add_child(host_button)
+	var join_button := Button.new()
+	join_button.text = "ПОДКЛЮЧИТЬСЯ К ДРУГУ"
+	join_button.custom_minimum_size.y = 46
+	join_button.pressed.connect(_join_friends_room)
+	column.add_child(join_button)
+	var start_button := Button.new()
+	start_button.text = "НАЧАТЬ РАУНД В КОМНАТЕ"
+	start_button.custom_minimum_size.y = 46
+	start_button.pressed.connect(_start_round)
+	column.add_child(start_button)
+	var leave_button := Button.new()
+	leave_button.text = "ПОКИНУТЬ КОМНАТУ"
+	leave_button.custom_minimum_size.y = 42
+	leave_button.pressed.connect(_leave_friends_room)
+	column.add_child(leave_button)
+	var back_button := Button.new()
+	back_button.text = "НАЗАД"
+	back_button.custom_minimum_size.y = 42
+	back_button.pressed.connect(_build_main_menu)
+	column.add_child(back_button)
+
+func _parse_friends_port() -> int:
+	var value := int(friends_port_input.text) if is_instance_valid(friends_port_input) else FriendsNetwork.DEFAULT_PORT
+	return clampi(value, 1024, 65535)
+
+func _host_friends_room() -> void:
+	friends_network.host_room(_parse_friends_port())
+
+func _join_friends_room() -> void:
+	if not is_instance_valid(friends_address_input):
+		return
+	friends_network.join_room(friends_address_input.text, _parse_friends_port())
+
+func _leave_friends_room() -> void:
+	friends_network.leave_room()
+	_show_friends_menu()
+
+func _on_friends_connection_status(message: String, connected: bool) -> void:
+	if is_instance_valid(friends_status_label):
+		friends_status_label.text = message
+		friends_status_label.add_theme_color_override("font_color", Color("#8fd2a0") if connected else Color("#d9bd78"))
 
 func _show_screen(title_text: String, body_text: String, buttons: Array) -> void:
 	if is_instance_valid(screen_layer):
@@ -567,6 +686,8 @@ func _show_controls_help() -> void:
 	)
 
 func _start_round() -> void:
+	if friends_network.room_host and friends_network.connection_active:
+		friends_network.rpc("_begin_round_on_clients")
 	if is_instance_valid(screen_layer):
 		screen_layer.queue_free()
 	screen_layer = null
