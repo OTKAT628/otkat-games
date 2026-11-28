@@ -5,13 +5,11 @@ on:
     paths:
       - "games/hide-and-seek-3d/**"
       - ".github/workflows/hide-and-seek-godot-check.yml"
-  push:
-    branches:
-      - "feature/hide-and-seek-native-3d"
-    paths:
-      - "games/hide-and-seek-3d/**"
-      - ".github/workflows/hide-and-seek-godot-check.yml"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   godot-smoke-test:
