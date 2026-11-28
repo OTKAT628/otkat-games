@@ -12,6 +12,9 @@ var send_timer := 0.0
 var remote_avatars: Dictionary = {}
 var connection_active := false
 var room_host := false
+var room_name := "OTKAT Room"
+var room_password := ""
+var authenticated_peers: Dictionary = {}
 
 func _ready() -> void:
 	set_process(true)
@@ -21,8 +24,13 @@ func _ready() -> void:
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 
-func host_room(port: int = DEFAULT_PORT) -> Error:
+func host_room(port: int = DEFAULT_PORT, requested_room_name: String = "OTKAT Room", password: String = "") -> Error:
 	leave_room(false)
+	room_name = requested_room_name.strip_edges()
+	if room_name.is_empty():
+		room_name = "OTKAT Room"
+	room_password = password
+	authenticated_peers.clear()
 	var peer := ENetMultiplayerPeer.new()
 	var result := peer.create_server(port, MAX_PLAYERS - 1)
 	if result != OK:
@@ -31,12 +39,17 @@ func host_room(port: int = DEFAULT_PORT) -> Error:
 	multiplayer.multiplayer_peer = peer
 	connection_active = true
 	room_host = true
-	connection_status_changed.emit("Комната создана. Передай друзьям свой внешний IP и порт %d. Для игры через интернет может понадобиться проброс UDP-порта на роутере." % port, true)
+	connection_status_changed.emit("Комната «%s» создана. Передай друзьям IP, порт %d, название и пароль комнаты. Для интернета может понадобиться проброс UDP-порта." % [room_name, port], true)
 	room_members_changed.emit(1)
 	return OK
 
-func join_room(address: String, port: int = DEFAULT_PORT) -> Error:
+func join_room(address: String, port: int = DEFAULT_PORT, requested_room_name: String = "OTKAT Room", password: String = "") -> Error:
 	leave_room(false)
+	room_name = requested_room_name.strip_edges()
+	room_password = password
+	if room_name.is_empty():
+		connection_status_changed.emit("Введи название комнаты.", false)
+		return ERR_INVALID_PARAMETER
 	var clean_address := address.strip_edges()
 	if clean_address.is_empty():
 		connection_status_changed.emit("Введи IP-адрес компьютера или телефона создателя комнаты.", false)
@@ -59,6 +72,8 @@ func leave_room(announce: bool = true) -> void:
 		_remove_avatar(int(peer_id))
 	connection_active = false
 	room_host = false
+	room_name = "OTKAT Room"
+	authenticated_peers.clear()
 	room_members_changed.emit(0)
 	if announce:
 		connection_status_changed.emit("Ты вышел из комнаты.", false)
@@ -82,26 +97,25 @@ func _process(delta: float) -> void:
 	else:
 		rpc_id(1, "_submit_peer_state", position, yaw)
 
-func _on_peer_connected(peer_id: int) -> void:
-	if not room_host:
-		return
-	var peer_ids: Array = [1]
-	for connected_id in multiplayer.get_peers():
-		peer_ids.append(connected_id)
-	_receive_roster(peer_ids)
-	rpc("_receive_roster", peer_ids)
-	room_members_changed.emit(peer_ids.size())
+func _on_peer_connected(_peer_id: int) -> void:
+	if room_host:
+		room_members_changed.emit(authenticated_peers.size() + 1)
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	_remove_avatar(peer_id)
+	authenticated_peers.erase(peer_id)
 	if room_host:
+		var peer_ids: Array = [1]
+		for id in authenticated_peers.keys():
+			peer_ids.append(int(id))
+		rpc("_receive_roster", peer_ids, room_name)
 		rpc("_remove_remote_avatar", peer_id)
-	room_members_changed.emit(multiplayer.get_peers().size() + (1 if room_host else 0))
+	room_members_changed.emit(authenticated_peers.size() + (1 if room_host else 0))
 
 func _on_connected_to_server() -> void:
 	connection_active = true
 	connection_status_changed.emit("Подключено к комнате. Ожидаем список игроков…", true)
-	rpc_id(1, "_request_roster")
+	rpc_id(1, "_authenticate", room_name, room_password)
 
 func _on_connection_failed() -> void:
 	leave_room(false)
@@ -112,17 +126,25 @@ func _on_server_disconnected() -> void:
 	connection_status_changed.emit("Соединение с комнатой потеряно.", false)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _request_roster() -> void:
+func _authenticate(requested_room_name: String, password: String) -> void:
 	if not room_host:
 		return
-	var peer_ids: Array = [1]
-	for connected_id in multiplayer.get_peers():
-		peer_ids.append(connected_id)
 	var sender := multiplayer.get_remote_sender_id()
-	rpc_id(sender, "_receive_roster", peer_ids)
+	if requested_room_name != room_name or password != room_password:
+		connection_status_changed.emit("Отклонено подключение: неверное название комнаты или пароль.", false)
+		multiplayer.multiplayer_peer.disconnect_peer(sender)
+		return
+	authenticated_peers[sender] = true
+	var peer_ids: Array = [1]
+	for id in authenticated_peers.keys():
+		peer_ids.append(int(id))
+	_receive_roster(peer_ids, room_name)
+	rpc("_receive_roster", peer_ids, room_name)
+	room_members_changed.emit(peer_ids.size())
 
 @rpc("authority", "call_remote", "reliable")
-func _receive_roster(peer_ids: Array) -> void:
+func _receive_roster(peer_ids: Array, received_room_name: String) -> void:
+	room_name = received_room_name
 	for peer_id in peer_ids:
 		var id := int(peer_id)
 		if id != multiplayer.get_unique_id():
@@ -136,7 +158,7 @@ func _submit_peer_state(position: Vector3, yaw: float) -> void:
 	if not room_host:
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	if sender <= 1:
+	if sender <= 1 or not authenticated_peers.has(sender):
 		return
 	_apply_peer_state(sender, position, yaw)
 	rpc("_apply_peer_state", sender, position, yaw)
