@@ -17,6 +17,7 @@
 - Hunter patrol, line-of-sight chase, noise investigation, decoy lure, freeze, temporary slow, health and defeat.
 - Usable Apocalypse starter sidearm with firing, ammo, reserve, reload, mobile controls, raycast hits and hunter damage.
 - Three active survivor abilities: decoy, freeze and bag/slow, with cooldown handling.
+- Easy/normal/hard difficulty presets saved locally; hunter speed, patrol speed, detection range and round duration change with difficulty.
 - Local profile save for wins, losses, selected weapon and four starter achievements: first hide, first ability, first win and hunter slayer. Win/loss credit rewards.
 - Credit-only Apocalypse armory with weapon unlocks and cosmetic weapon skins; no real-money store.
 - Headless gameplay smoke assertions in `tests/smoke_test.gd`.
