@@ -125,6 +125,15 @@ func _run_smoke_test() -> void:
 		_fail("Victory reward and profile progression were not saved.")
 		return
 
+	var previous_losses := game.total_losses
+	var credits_before_loss := game.inventory.credits
+	game.call("_start_round")
+	await process_frame
+	game.call("_finish", false)
+	if game.total_losses != previous_losses + 1 or game.inventory.credits != credits_before_loss + 25:
+		_fail("Defeat did not save loss statistics and consolation credits.")
+		return
+
 	print("OTKAT Hide & Seek smoke test passed.")
 	quit(0)
 
