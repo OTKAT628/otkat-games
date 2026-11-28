@@ -95,6 +95,7 @@ var chat_panel: PanelContainer
 var chat_log: RichTextLabel
 var chat_input: LineEdit
 var chat_button: Button
+var disguise_menu_button: Button
 var hud_timer: Label
 var hud_status: Label
 var hud_hint: Label
@@ -411,6 +412,17 @@ func _build_hud() -> void:
 		weapon_row.add_child(weapon_button)
 		weapon_buttons.append(weapon_button)
 	weapon_row.visible = OS.has_feature("mobile")
+
+	disguise_menu_button = Button.new()
+	disguise_menu_button.name = "DisguiseMenuButton"
+	disguise_menu_button.text = "МАСКИРОВКА"
+	disguise_menu_button.custom_minimum_size = Vector2(132, 44)
+	disguise_menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	disguise_menu_button.position = Vector2(-250, 70)
+	disguise_menu_button.add_theme_font_size_override("font_size", 14)
+	disguise_menu_button.pressed.connect(_show_disguise_menu)
+	disguise_menu_button.visible = false
+	layer.add_child(disguise_menu_button)
 
 	chat_button = Button.new()
 	chat_button.name = "ChatButton"
@@ -1276,21 +1288,50 @@ func _toggle_disguise() -> void:
 		_leave_disguise()
 		_play_game_sound("interact")
 		return
-	var point_index := _nearest_disguise_index()
-	if point_index < 0:
-		hud_status.text = "Подойди ближе к тележке, бочке, витрине или чемодану."
+	_show_disguise_menu()
+
+func _show_disguise_menu() -> void:
+	if not round_active or finished:
 		return
-	var anchor: Vector3 = mall.disguise_points[point_index]
+	_pause_round()
+	var buttons: Array = []
+	var options := [
+		{"id": 0, "name": "Тележка", "hint": "Широкая металлическая корзина"},
+		{"id": 1, "name": "Бочка", "hint": "Высокая деревянная бочка"},
+		{"id": 2, "name": "Витрина", "hint": "Прямоугольная торговая стойка"},
+		{"id": 3, "name": "Цветочный горшок", "hint": "Большой напольный вазон"},
+		{"id": 4, "name": "Чемодан", "hint": "Небольшой дорожный чемодан"}
+	]
+	for option in options:
+		buttons.append({
+			"text": "%s  —  %s" % [str(option.name), str(option.hint)],
+			"action": Callable(self, "_choose_disguise_kind").bind(int(option.id))
+		})
+	buttons.append({"text": "ОТМЕНА / НАЗАД", "action": Callable(self, "_resume_round")})
+	_show_screen("ВЫБОР ПРЕДМЕТА", "Выбери любой тип маскировки. Ты превратишься в него прямо на месте, даже если рядом нет такого предмета.", buttons)
+
+func _choose_disguise_kind(kind: int) -> void:
+	if kind < 0 or kind > 4:
+		_resume_round()
+		return
+	if disguised:
+		_leave_disguise()
+	_resume_round()
+	_apply_disguise_kind(kind)
+
+func _apply_disguise_kind(kind: int) -> void:
+	if not round_active or finished or kind < 0 or kind > 4:
+		return
+	var anchor := player.global_position + Vector3.UP * 0.5
 	disguised = true
 	player.set_disguised(true, anchor)
-	var prop_kind := mall.disguise_kinds[point_index] if point_index < mall.disguise_kinds.size() else 0
-	_create_disguise_visual(anchor, prop_kind)
+	_create_disguise_visual(anchor, kind)
 	_play_game_sound("interact")
 	hide_count += 1
 	_unlock_achievement("first_hide")
 	if hide_count >= 10:
 		_unlock_achievement("ten_hides")
-	hud_status.text = "Ты замаскировался. Не двигайся и следи за охотником."
+	hud_status.text = "Маскировка: %s. Выбери момент, чтобы сменить предмет." % ["тележка", "бочка", "витрина", "цветочный горшок", "чемодан"][kind]
 
 func _use_ability(ability_id: String) -> void:
 	if not round_active or finished or (round_phase != "hunt" and round_phase != "escape"):
@@ -1663,6 +1704,8 @@ func _finish(won: bool) -> void:
 		button.get_parent().visible = false
 	for button in weapon_buttons:
 		button.get_parent().visible = false
+	if is_instance_valid(disguise_menu_button):
+		disguise_menu_button.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var result_title := "ПОБЕДА!" if won else ("ВРЕМЯ ВЫШЛО" if escape_timed_out else "ТЕБЯ НАШЛИ")
 	var result_body := victory_message if won else ("Выход был открыт, но время истекло. В следующий раз двигайся к северным воротам заранее." if escape_timed_out else "Охотник обнаружил тебя. Попробуй другую точку, используй маскировку и способности.")
@@ -1720,6 +1763,8 @@ func _resume_round() -> void:
 		button.get_parent().visible = OS.has_feature("mobile")
 	for button in weapon_buttons:
 		button.get_parent().visible = OS.has_feature("mobile")
+	if is_instance_valid(disguise_menu_button):
+		disguise_menu_button.visible = OS.has_feature("mobile")
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -1743,6 +1788,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_use_ability("bag")
 		elif event.keycode == KEY_H:
 			_whistle_for_help()
+		elif event.keycode == KEY_T:
+			_show_disguise_menu()
 
 func _update_hud() -> void:
 	if not is_instance_valid(hud_timer) or not round_active:
