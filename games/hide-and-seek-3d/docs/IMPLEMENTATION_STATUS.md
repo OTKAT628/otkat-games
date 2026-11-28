@@ -13,6 +13,7 @@
 - First- and third-person camera switching with camera collision handling.
 - Start menu, controls, settings, profile, armory, exit, preparation phase, timed hunt, pause/resume, result screen and replay.
 - Five disguise prop forms. Collision and first-person weapon view are disabled while hidden and restored when leaving disguise.
+- Three collectible supply caches award 20 local credits each; the first cache unlocks a persistent achievement.
 - Original modular low-poly survivor and masked hunter visuals.
 - Hunter patrol, line-of-sight chase, noise investigation, decoy lure, freeze, temporary slow, health and defeat.
 - Usable Apocalypse starter sidearm with firing, ammo, reserve, reload, mobile controls, raycast hits and hunter damage.
