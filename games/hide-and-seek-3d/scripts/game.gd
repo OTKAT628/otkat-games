@@ -334,6 +334,7 @@ func _build_hud() -> void:
 	chat_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	chat_button.position = Vector2(-106, 70)
 	chat_button.pressed.connect(_toggle_chat_panel)
+	chat_button.visible = false
 	layer.add_child(chat_button)
 	_build_chat_panel(layer)
 
@@ -454,6 +455,8 @@ func _on_chat_message_received(sender: String, message: String) -> void:
 	chat_log.append_text("[color=#f3d16b]%s[/color]: %s\n" % [safe_sender, safe_message])
 
 func _build_main_menu() -> void:
+	if is_instance_valid(chat_button):
+		chat_button.visible = friends_network.connection_active
 	_show_screen(
 		"OTKAT  |  HIDE & SEEK",
 		"ЗАБРОШЕННЫЙ ТОРГОВЫЙ ЦЕНТР\n\nТы — выживший. У тебя 12 секунд, чтобы спрятаться среди предметов. Затем охотник начнёт патрулировать и искать тебя. Переживи охоту, дождись открытия северного выхода и доберись до ворот!",
@@ -924,6 +927,8 @@ func _start_round(sync_from_host: bool = false) -> void:
 	finished = false
 	escape_timed_out = false
 	round_active = true
+	if is_instance_valid(chat_button):
+		chat_button.visible = true
 	round_phase = "prepare"
 	phase_time = PREP_TIME
 	disguised = false
