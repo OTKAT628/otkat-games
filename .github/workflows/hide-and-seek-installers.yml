@@ -68,7 +68,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p games/hide-and-seek-3d/build/android
-          godot --headless --path games/hide-and-seek-3d --export-debug "Android" games/hide-and-seek-3d/build/android/OTKAT-Hide-and-Seek.apk
+          godot --headless --path games/hide-and-seek-3d --export-debug "Android" "$GITHUB_WORKSPACE/games/hide-and-seek-3d/build/android/OTKAT-Hide-and-Seek.apk"
           test -s games/hide-and-seek-3d/build/android/OTKAT-Hide-and-Seek.apk
 
       - name: Upload Android APK
@@ -105,7 +105,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force games/hide-and-seek-3d/build/windows | Out-Null
-          godot --headless --path games/hide-and-seek-3d --export-debug "Windows Desktop" games/hide-and-seek-3d/build/windows/OTKAT-Hide-and-Seek.exe
+          godot --headless --path games/hide-and-seek-3d --export-debug "Windows Desktop" "$env:GITHUB_WORKSPACE/games/hide-and-seek-3d/build/windows/OTKAT-Hide-and-Seek.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path games/hide-and-seek-3d/build/windows/OTKAT-Hide-and-Seek.exe)) { throw "EXE was not created" }
 
