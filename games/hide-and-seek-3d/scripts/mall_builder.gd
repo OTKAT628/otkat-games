@@ -115,6 +115,8 @@ func _build_shell() -> void:
 	for x in [-31.0, 31.0]:
 		_box("ShopfrontGlass", Vector3(0.12, 4.4, 9.0), Vector3(x * 0.88, 2.2, 0), glass, false)
 	_box("BrokenCeilingOpening", Vector3(12, 0.15, 7), Vector3(0, 9.1, -2), dark, false)
+	_add_sign_text("NORTH EXIT", Vector3(0, 5.2, -23.25), PI, Color("#d9c47c"))
+	_add_sign_text("MALL DIRECTORY", Vector3(-3.5, 2.25, -0.25), 0.0, Color("#9bc7c5"))
 	# Cracked floor strips and faded navigation lines.
 	for x in range(-28, 29, 4):
 		_box("TileSeam", Vector3(0.035, 0.012, 46), Vector3(x, 0.012, 0), dark, false)
@@ -138,10 +140,25 @@ func _build_atrium() -> void:
 func dark_material() -> Material:
 	return _material(Color("#252b2c"))
 
+func _add_sign_text(text_value: String, point: Vector3, facing_y: float, color: Color) -> void:
+	var label := Label3D.new()
+	label.text = text_value
+	label.position = point
+	label.rotation.y = facing_y
+	label.font_size = 42
+	label.pixel_size = 0.009
+	label.modulate = color
+	label.outline_size = 9
+	label.outline_modulate = Color("#151b1e")
+	label.shaded = true
+	add_child(label)
+
 func _build_shops() -> void:
 	var wall := _material(Color("#5a5a52"))
 	var shutter := _material(Color("#30383b"), 0.55, 0.18)
 	var counter := _material(Color("#665b4c"))
+	var sign_names := ["FOOD COURT", "ARCADE", "FASHION", "CINEMA", "TECH", "STORAGE"]
+	var sign_index := 0
 	for side in [-1.0, 1.0]:
 		for i in range(3):
 			var z := -15.0 + i * 14.0
@@ -150,6 +167,8 @@ func _build_shops() -> void:
 			_box("ShopRollerShutter", Vector3(0.16, 3.0, 7.0), Vector3(x - side * 4.3, 1.8, z), shutter)
 			_box("AbandonedCounter", Vector3(2.8, 1.15, 1.0), Vector3(x - side * 1.3, 0.58, z + 2.2), counter)
 			_box("ShopSign", Vector3(6.2, 0.55, 0.22), Vector3(x - side * 1.4, 4.25, z), _material(Color("#8d7450")), false)
+			_add_sign_text(sign_names[sign_index], Vector3(x - side * 1.4, 4.18, z - 0.16), PI * 0.5 * side, Color("#e5c779"))
+			sign_index += 1
 
 func _build_debris() -> void:
 	var rubble := _material(Color("#5c5b55"))
