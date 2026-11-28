@@ -116,6 +116,10 @@ func _ready() -> void:
 	_load_selected_map()
 	_build_world()
 	_spawn_characters()
+	if achievements.has(selected_map_id + "_egg") and is_instance_valid(mall.easter_egg_node):
+		mall.interactable_nodes.erase(mall.easter_egg_node)
+		mall.easter_egg_node.queue_free()
+		mall.easter_egg_node = null
 	_reset_loot_caches()
 	_build_hud()
 	_build_main_menu()
@@ -254,7 +258,11 @@ func _try_interact_with_world_object() -> bool:
 			collected_easter_eggs.append(map_id)
 		inventory.add_credits(75)
 		_unlock_achievement(map_id + "_egg")
-		if collected_easter_eggs.size() >= 3:
+		var egg_count := 0
+		for egg_id in ["mall_abandoned_egg", "mall_blackout_egg", "mall_neon_egg"]:
+			if achievements.has(egg_id):
+				egg_count += 1
+		if egg_count >= 3:
 			_unlock_achievement("egg_collector")
 			_unlock_achievement("all_eggs")
 		hud_status.text = "ПАСХАЛЬНЫЙ ПРЕДМЕТ: %s  +75 КРЕДИТОВ" % title
@@ -1628,6 +1636,8 @@ func _finish(won: bool) -> void:
 	if won:
 		total_wins += 1
 		_unlock_achievement("first_win")
+		if total_wins >= 5:
+			_unlock_achievement("five_wins")
 		inventory.add_credits(100)
 		victory_message += "\nНаграда: +100 кредитов."
 	else:
