@@ -116,10 +116,7 @@ func _ready() -> void:
 	_load_selected_map()
 	_build_world()
 	_spawn_characters()
-	if achievements.has(selected_map_id + "_egg") and is_instance_valid(mall.easter_egg_node):
-		mall.interactable_nodes.erase(mall.easter_egg_node)
-		mall.easter_egg_node.queue_free()
-		mall.easter_egg_node = null
+	_hide_collected_map_easter_egg()
 	_reset_loot_caches()
 	_build_hud()
 	_build_main_menu()
@@ -791,6 +788,12 @@ func _load_selected_map() -> void:
 		var saved_map := str(config.get_value("settings", "map", "mall_abandoned"))
 		selected_map_id = saved_map if MapRegistry.has_map(saved_map) else "mall_abandoned"
 
+func _hide_collected_map_easter_egg() -> void:
+	if achievements.has(selected_map_id + "_egg") and is_instance_valid(mall.easter_egg_node):
+		mall.interactable_nodes.erase(mall.easter_egg_node)
+		mall.easter_egg_node.queue_free()
+		mall.easter_egg_node = null
+
 func _cycle_map() -> void:
 	selected_map_id = MapRegistry.next_map(selected_map_id)
 	if is_instance_valid(mall):
@@ -800,6 +803,7 @@ func _cycle_map() -> void:
 		remove_child(extraction_area)
 		extraction_area.queue_free()
 	_build_world()
+	_hide_collected_map_easter_egg()
 	player.global_position = Vector3(-23.0, 0.1, 17.0)
 	hunter.global_position = Vector3(23.0, 0.1, -17.0)
 	var config := ConfigFile.new()
