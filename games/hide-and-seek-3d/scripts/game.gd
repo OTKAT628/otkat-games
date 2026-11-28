@@ -21,7 +21,8 @@ const ACHIEVEMENT_LABELS := {
 	"first_hide": "Первое укрытие",
 	"first_win": "Первая победа",
 	"hunter_slayer": "Охотник повержен",
-	"first_ability": "Тактический трюк"
+	"first_ability": "Тактический трюк",
+	"first_cache": "Первая находка"
 }
 var sensitivity_index := 1
 var fov_index := 1
@@ -38,6 +39,7 @@ var total_wins := 0
 var total_losses := 0
 var achievements: Array[String] = []
 var selected_weapon_id := "ap_scout"
+var loot_nodes: Array[Node3D] = []
 var ability_buttons: Array[Button] = []
 var weapon_buttons: Array[Button] = []
 var ammo_label: Label
@@ -59,6 +61,7 @@ var screen_layer: CanvasLayer
 func _ready() -> void:
 	_build_world()
 	_spawn_characters()
+	_reset_loot_caches()
 	_build_hud()
 	_build_main_menu()
 
@@ -120,6 +123,57 @@ func _spawn_characters() -> void:
 	abilities.hunter_bagged.connect(_on_hunter_bagged)
 	abilities.ability_used.connect(_on_ability_used)
 	abilities.ability_blocked.connect(_on_ability_blocked)
+
+func _reset_loot_caches() -> void:
+	for node in loot_nodes:
+		if is_instance_valid(node):
+			node.queue_free()
+	loot_nodes.clear()
+	var cache_positions := [
+		Vector3(-14.0, 0.0, -5.0),
+		Vector3(4.0, 0.0, 17.0),
+		Vector3(19.0, 0.0, -4.0)
+	]
+	for point in cache_positions:
+		var cache := Node3D.new()
+		cache.name = "AbandonedSupplyCache"
+		cache.position = point
+		var box := MeshInstance3D.new()
+		var box_mesh := BoxMesh.new()
+		box_mesh.size = Vector3(0.52, 0.38, 0.42)
+		box.mesh = box_mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("#b88b3d")
+		material.metallic = 0.42
+		material.roughness = 0.34
+		material.emission_enabled = true
+		material.emission = Color("#6b4718")
+		material.emission_energy_multiplier = 0.45
+		box.material_override = material
+		box.position.y = 0.48
+		cache.add_child(box)
+		var beacon := OmniLight3D.new()
+		beacon.position.y = 0.85
+		beacon.light_color = Color("#e5b95e")
+		beacon.light_energy = 0.35
+		beacon.omni_range = 2.8
+		cache.add_child(beacon)
+		add_child(cache)
+		loot_nodes.append(cache)
+
+func _try_collect_loot() -> bool:
+	for i in range(loot_nodes.size()):
+		var cache := loot_nodes[i]
+		if not is_instance_valid(cache):
+			continue
+		if player.global_position.distance_to(cache.global_position) <= 1.65:
+			cache.queue_free()
+			loot_nodes[i] = null
+			inventory.add_credits(20)
+			_unlock_achievement("first_cache")
+			hud_status.text = "НАЙДЕН ТАЙНИК: +20 КРЕДИТОВ"
+			return true
+	return false
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -516,6 +570,8 @@ func _process(delta: float) -> void:
 
 func _toggle_disguise() -> void:
 	if not round_active or finished:
+		return
+	if _try_collect_loot():
 		return
 	if disguised:
 		_leave_disguise()
