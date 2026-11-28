@@ -193,13 +193,14 @@ func _submit_chat_message(message: String) -> void:
 		return
 	clean_message = clean_message.substr(0, 180)
 	var sender_name := "Игрок %d" % sender_id
-	_receive_chat_message(sender_name, clean_message)
-	rpc("_receive_chat_message", sender_name, clean_message)
+	_receive_chat_message(sender_name, sender_id, clean_message)
+	rpc("_receive_chat_message", sender_name, sender_id, clean_message)
 
 @rpc("authority", "call_remote", "reliable")
-func _receive_chat_message(sender: String, message: String) -> void:
+func _receive_chat_message(sender: String, sender_id: int, message: String) -> void:
 	chat_message_received.emit(sender, message)
-	for avatar in remote_avatars.values():
+	if remote_avatars.has(sender_id):
+		var avatar = remote_avatars[sender_id]
 		if is_instance_valid(avatar):
 			var bubble := avatar.get_node_or_null("ChatBubble") as Label3D
 			if bubble == null:
@@ -212,12 +213,12 @@ func _receive_chat_message(sender: String, message: String) -> void:
 				bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 				avatar.add_child(bubble)
 			bubble.text = message.substr(0, 48)
-				bubble.visible = true
-				var bubble_timer := get_tree().create_timer(4.0)
-				bubble_timer.timeout.connect(func():
-					if is_instance_valid(bubble):
-						bubble.visible = false
-				)
+			bubble.visible = true
+			var bubble_timer := get_tree().create_timer(4.0)
+			bubble_timer.timeout.connect(func():
+				if is_instance_valid(bubble):
+					bubble.visible = false
+			)
 
 func send_chat_message(message: String) -> void:
 	var clean_message := message.strip_edges()
@@ -227,8 +228,8 @@ func send_chat_message(message: String) -> void:
 	if not connection_active:
 		chat_message_received.emit("Ты", clean_message)
 	elif room_host:
-		_receive_chat_message("Хост", clean_message)
-		rpc("_receive_chat_message", "Хост", clean_message)
+		_receive_chat_message("Хост", 1, clean_message)
+		rpc("_receive_chat_message", "Хост", 1, clean_message)
 	else:
 		rpc_id(1, "_submit_chat_message", clean_message)
 
