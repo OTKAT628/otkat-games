@@ -44,11 +44,14 @@ var weapon_mount: Node3D
 var position_before_disguise := Vector3.ZERO
 var saved_collision_layer := 1
 var saved_collision_mask := 1
+var footstep_player: AudioStreamPlayer3D
+var footstep_timer := 0.0
 
 func _ready() -> void:
 	_build_body()
 	_build_camera()
 	_build_mobile_controls()
+	_build_footstep_audio()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -317,7 +320,55 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.2
 	move_and_slide()
+	_update_footsteps(delta)
 	_update_third_person_camera()
+
+func _build_footstep_audio() -> void:
+	footstep_player = AudioStreamPlayer3D.new()
+	footstep_player.name = "SurvivorFootsteps"
+	footstep_player.volume_db = -10.0
+	footstep_player.max_distance = 22.0
+	footstep_player.stream = _make_footstep_stream(false)
+	add_child(footstep_player)
+
+func _make_footstep_stream(heavy: bool) -> AudioStreamWAV:
+	var rate := 11025
+	var count := 2205
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var envelope := exp(-t * (18.0 if heavy else 25.0))
+		var low := sin(TAU * (72.0 if heavy else 115.0) * t)
+		var high := sin(TAU * (410.0 if heavy else 720.0) * t) * 0.24
+		var noise := sin(TAU * 1733.0 * t) * 0.10
+		var sample := int(clampf((low * 0.62 + high + noise) * envelope * 19000.0, -32768.0, 32767.0))
+		bytes.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func _update_footsteps(delta: float) -> void:
+	var planar_speed := Vector2(velocity.x, velocity.z).length()
+	if not is_on_floor() or planar_speed < 0.8 or disguised:
+		footstep_timer = minf(footstep_timer, 0.08)
+		return
+	footstep_timer -= delta
+	if footstep_timer <= 0.0:
+		if is_sprinting:
+			footstep_timer = 0.31
+			footstep_player.volume_db = -5.0
+		elif is_crouching:
+			footstep_timer = 0.72
+			footstep_player.volume_db = -17.0
+		else:
+			footstep_timer = 0.49
+			footstep_player.volume_db = -10.0
+		footstep_player.pitch_scale = randf_range(0.94, 1.06)
+		footstep_player.play()
 
 func _set_crouch_pose(active: bool) -> void:
 	var capsule_height := 1.05 if active else 1.75
