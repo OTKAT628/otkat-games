@@ -8,6 +8,7 @@ Open `project.godot` in Godot 4.7.2 and run the main scene.
 - Main menu, help, settings, profile, armory and exit.
 - First-person and collision-aware third-person camera modes.
 - Keyboard/mouse and Android touch controls.
+- Initial friends-room networking: ENet host/join by IP and UDP port, up to 12 peers, remote survivor presence, disconnect cleanup and host-triggered round start. LAN play can use the host's local IP; internet play may require UDP port forwarding.
 - Walk, sprint, crouch, stamina and noise-based hunter investigation.
 - Easy/normal/hard difficulty presets with saved hunter speed, patrol speed, detection range and round duration.
 - Twelve-second preparation, then a 120/150/180-second hunt depending on difficulty, followed by a 45-second escape phase through the opened north gate.
@@ -24,7 +25,7 @@ Open `project.godot` in Godot 4.7.2 and run the main scene.
 - Headless gameplay assertions in `tests/smoke_test.gd`, invoked by the Godot 4.7.2 GitHub Actions workflow.
 
 ## Current scope and limitations
-This is one local single-player map using procedural geometry and character art, not the complete commercial game. Online multiplayer, room codes/Quick Join, the other five worlds and 72 finished maps, authored production art/animations, full survivor/hunter roster, full character cosmetics, expanded achievements, cloud progression and OTKAT ID sync are not complete.
+This is one playable-slice target using procedural geometry and character art, not the complete commercial game. Friends networking is an early connection/presence foundation, not yet a complete online match: automatic invite codes, Quick Join, relay/NAT traversal, shared authoritative hunter/gameplay state, synchronized disguise/weapon/ability events, reconnect and server-side anti-cheat are not complete. Direct internet hosting may require UDP port forwarding. The other five worlds and 72 finished maps, authored production art/animations, full survivor/hunter roster, full character cosmetics, expanded achievements, cloud progression and OTKAT ID sync are also not complete.
 
 ## Validation
 The GitHub Actions workflow imports the project, runs gameplay assertions for menu initialization, weapon-skin finishes, scene startup, prop placement, round start, supply cache rewards and respawn, disguise/collision restoration, crouch, camera switching, weapon reload/damage, abilities, difficulty, hunter defeat, extraction win, gate reset and loss rewards, then launches the main scene headlessly. Do not treat the project as verified until the workflow completes successfully and the game is also checked on an actual Android device.
