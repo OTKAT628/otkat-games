@@ -31,14 +31,14 @@ func _run_smoke_test() -> void:
 
 	game.player.global_position = game.mall.disguise_points[0] + Vector3(0, 0, 0.8)
 	game.call("_toggle_disguise")
-	if not game.player.disguised or game.player.collision_layer != 0 or game.player.weapon_mount.visible:
+	if not game.player.disguised or game.player.collision_layer != 0 or game.weapon_runtime.is_weapon_visible():
 		_fail("Disguise did not hide the player, weapon and player collision.")
 		return
 	if not game.achievements.has("first_hide"):
 		_fail("First-hide achievement was not unlocked.")
 		return
 	game.call("_leave_disguise")
-	if game.player.disguised or game.player.collision_layer == 0 or not game.player.weapon_mount.visible:
+	if game.player.disguised or game.player.collision_layer == 0 or not game.weapon_runtime.is_weapon_visible():
 		_fail("Leaving disguise did not restore the player and weapon.")
 		return
 
@@ -52,7 +52,7 @@ func _run_smoke_test() -> void:
 		_fail("Third-person camera mode did not activate.")
 		return
 	game.player.toggle_camera_mode()
-	if game.player.third_person or game.player.weapon_mount.visible == false:
+	if game.player.third_person or game.weapon_runtime.is_weapon_visible() == false:
 		_fail("First-person camera mode did not restore the weapon view.")
 		return
 
