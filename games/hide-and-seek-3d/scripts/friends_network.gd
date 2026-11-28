@@ -151,7 +151,7 @@ func _apply_peer_state(peer_id: int, position: Vector3, yaw: float) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _begin_round_on_clients() -> void:
 	if is_instance_valid(get_parent()):
-		get_parent().call("_start_round")
+		get_parent().call("_start_round", true)
 
 @rpc("authority", "call_remote", "reliable")
 func _remove_remote_avatar(peer_id: int) -> void:
