@@ -12,6 +12,11 @@ const PREP_TIME := 12.0
 const ROUND_TIME := 150.0
 const SENSITIVITY_STEPS := [0.0016, 0.0024, 0.0032, 0.004]
 const FOV_STEPS := [70.0, 78.0, 88.0]
+const DIFFICULTIES := [
+	{"name": "ЛЕГКО", "hunt_speed": 4.4, "patrol_speed": 2.0, "detection_range": 14.0, "round_time": 120.0},
+	{"name": "НОРМАЛЬНО", "hunt_speed": 5.6, "patrol_speed": 2.4, "detection_range": 19.0, "round_time": 150.0},
+	{"name": "СЛОЖНО", "hunt_speed": 6.8, "patrol_speed": 2.8, "detection_range": 24.0, "round_time": 180.0}
+]
 const ACHIEVEMENT_LABELS := {
 	"first_hide": "Первое укрытие",
 	"first_win": "Первая победа",
@@ -20,6 +25,8 @@ const ACHIEVEMENT_LABELS := {
 }
 var sensitivity_index := 1
 var fov_index := 1
+var difficulty_index := 1
+var round_duration := ROUND_TIME
 
 var player: HideAndSeekPlayer
 var hunter: MallHunter
@@ -287,8 +294,17 @@ func _load_profile_stats() -> void:
 		for achievement_id in config.get_value("stats", "achievements", []):
 			achievements.append(str(achievement_id))
 		selected_weapon_id = str(config.get_value("loadout", "weapon", "ap_scout"))
+		difficulty_index = clampi(int(config.get_value("settings", "difficulty", 1)), 0, DIFFICULTIES.size() - 1)
 	if not inventory.owns_weapon(selected_weapon_id):
 		selected_weapon_id = "ap_scout"
+	_apply_difficulty()
+
+func _apply_difficulty() -> void:
+	var settings: Dictionary = DIFFICULTIES[difficulty_index]
+	hunter.hunt_speed = float(settings.hunt_speed)
+	hunter.patrol_speed = float(settings.patrol_speed)
+	hunter.detection_range = float(settings.detection_range)
+	round_duration = float(settings.round_time)
 
 func _save_profile_stats() -> void:
 	var config := ConfigFile.new()
@@ -296,6 +312,7 @@ func _save_profile_stats() -> void:
 	config.set_value("stats", "losses", total_losses)
 	config.set_value("stats", "achievements", achievements)
 	config.set_value("loadout", "weapon", selected_weapon_id)
+	config.set_value("settings", "difficulty", difficulty_index)
 	config.save("user://otkat_hide_seek_profile.cfg")
 
 func _show_profile() -> void:
@@ -397,6 +414,7 @@ func _show_settings() -> void:
 		[
 			{"text": "ЧУВСТВИТЕЛЬНОСТЬ: %.1f" % (player.mouse_sensitivity * 1000.0), "action": Callable(self, "_cycle_sensitivity")},
 			{"text": "ПОЛЕ ЗРЕНИЯ: %d°" % int(player.camera.fov), "action": Callable(self, "_cycle_fov")},
+			{"text": "СЛОЖНОСТЬ: %s" % str(DIFFICULTIES[difficulty_index].name), "action": Callable(self, "_cycle_difficulty")},
 			{"text": "НАЗАД", "action": Callable(self, "_build_main_menu")}
 		]
 	)
@@ -410,6 +428,12 @@ func _cycle_sensitivity() -> void:
 func _cycle_fov() -> void:
 	fov_index = (fov_index + 1) % FOV_STEPS.size()
 	player.camera.fov = FOV_STEPS[fov_index]
+	_show_settings()
+
+func _cycle_difficulty() -> void:
+	difficulty_index = (difficulty_index + 1) % DIFFICULTIES.size()
+	_apply_difficulty()
+	_save_profile_stats()
 	_show_settings()
 
 func _exit_game() -> void:
@@ -483,7 +507,7 @@ func _process(delta: float) -> void:
 	phase_time -= delta
 	if round_phase == "prepare" and phase_time <= 0.0:
 		round_phase = "hunt"
-		phase_time = ROUND_TIME
+		phase_time = round_duration
 		hunter.set_physics_process(true)
 		hud_status.text = "Охотник вышел на поиски. Продержись до конца!"
 	elif round_phase == "hunt" and phase_time <= 0.0:
