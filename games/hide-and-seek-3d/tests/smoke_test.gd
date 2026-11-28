@@ -31,6 +31,27 @@ func _run_smoke_test() -> void:
 	if chat_messages.size() != 1 or chat_messages[0] != "Ты:Проверка чата":
 		_fail("Local chat message did not reach the chat signal.")
 		return
+	if not game._can_use_dev_commands():
+		_fail("Debug smoke test should have access to local developer commands.")
+		return
+	var credits_before := game.inventory.credits
+	var give_result: String = game._execute_dev_command("/give coins 123")
+	if game.inventory.credits != credits_before + 123 or not give_result.contains("123"):
+		_fail("Developer command did not grant test credits.")
+		return
+	var points_before := game.dev_test_points
+	game._execute_dev_command("/give points 45")
+	if game.dev_test_points != points_before + 45:
+		_fail("Developer command did not grant test points.")
+		return
+	game._execute_dev_command("/give achievement first_win")
+	if not game.achievements.has("first_win"):
+		_fail("Developer command did not unlock the requested achievement.")
+		return
+	game._execute_dev_command("/unlock all")
+	if game.inventory.owned_character_skins.size() < CharacterCosmetics.get_skins().size() or game.inventory.owned_maps.size() < MapRegistry.get_maps().size():
+		_fail("Developer unlock-all command did not unlock the current maps and character outfits.")
+		return
 	if CharacterCosmetics.get_skins().size() < 6:
 		_fail("The survivor outfit catalog is incomplete.")
 		return
