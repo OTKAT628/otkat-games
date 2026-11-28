@@ -405,6 +405,37 @@ func _toggle_chat_panel() -> void:
 	if chat_panel.visible and is_instance_valid(chat_input):
 		chat_input.grab_focus()
 
+func _play_game_sound(sound_id: String) -> void:
+	var settings := {
+		"interact": [620.0, 880.0, 0.11],
+		"reload": [390.0, 520.0, 0.18],
+		"ability": [510.0, 760.0, 0.22],
+		"chat": [740.0, 980.0, 0.09],
+		"fire": [170.0, 110.0, 0.13]
+	}
+	var sound: Array = settings.get(sound_id, settings.interact)
+	var rate := 22050
+	var count := int(rate * float(sound[2]))
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var progress := float(i) / float(count)
+		var frequency := lerpf(float(sound[0]), float(sound[1]), progress)
+		var envelope := (1.0 - progress) * minf(1.0, progress * 18.0)
+		var sample := int(sin(TAU * frequency * float(i) / float(rate)) * envelope * 15000.0)
+		bytes.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.data = bytes
+	var audio := AudioStreamPlayer.new()
+	audio.stream = stream
+	audio.volume_db = -8.0
+	add_child(audio)
+	audio.finished.connect(audio.queue_free)
+	audio.play()
+
 func _send_chat_from_input(_submitted_text: String = "") -> void:
 	if not is_instance_valid(chat_input):
 		return
@@ -412,6 +443,7 @@ func _send_chat_from_input(_submitted_text: String = "") -> void:
 	if message.is_empty():
 		return
 	friends_network.send_chat_message(message)
+	_play_game_sound("chat")
 	chat_input.clear()
 
 func _on_chat_message_received(sender: String, message: String) -> void:
@@ -973,9 +1005,11 @@ func _toggle_disguise() -> void:
 	if not round_active or finished:
 		return
 	if _try_collect_loot():
+		_play_game_sound("interact")
 		return
 	if disguised:
 		_leave_disguise()
+		_play_game_sound("interact")
 		return
 	var point_index := _nearest_disguise_index()
 	if point_index < 0:
@@ -986,6 +1020,7 @@ func _toggle_disguise() -> void:
 	player.set_disguised(true, anchor)
 	var prop_kind := mall.disguise_kinds[point_index] if point_index < mall.disguise_kinds.size() else 0
 	_create_disguise_visual(anchor, prop_kind)
+	_play_game_sound("interact")
 	_unlock_achievement("first_hide")
 	hud_status.text = "Ты замаскировался. Не двигайся и следи за охотником."
 
@@ -998,6 +1033,7 @@ func _use_ability(ability_id: String) -> void:
 		ability_position += Vector3.UP * 0.5
 	abilities.global_position = ability_position
 	abilities.use_ability(ability_id, hunter)
+	_play_game_sound("ability")
 
 func _show_signal_menu() -> void:
 	if not is_instance_valid(signal_menu):
@@ -1182,11 +1218,13 @@ func _fire_weapon() -> void:
 		hud_status.text = "Нельзя стрелять, пока ты замаскирован."
 		return
 	pending_fire = true
+	_play_game_sound("fire")
 
 func _reload_weapon() -> void:
 	if not round_active or finished:
 		return
 	weapon_runtime.reload_weapon()
+	_play_game_sound("reload")
 
 func _on_ammo_changed(current: int, reserve: int) -> void:
 	if is_instance_valid(ammo_label):
