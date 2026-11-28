@@ -504,6 +504,7 @@ func _start_round() -> void:
 	if is_instance_valid(screen_layer):
 		screen_layer.queue_free()
 	screen_layer = null
+	_reset_loot_caches()
 	finished = false
 	round_active = true
 	round_phase = "prepare"
@@ -540,6 +541,7 @@ func _start_round() -> void:
 	hunter.frozen_time = 0.0
 	hunter.bagged_time = 0.0
 	hunter.lure_time = 0.0
+	hunter.search_time = 0.0
 	hunter.state = "patrol"
 	hunter.patrol_index = 0
 	hunter.set_physics_process(false)
