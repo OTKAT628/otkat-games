@@ -52,6 +52,7 @@ var round_phase := "prepare"
 var phase_time := PREP_TIME
 var finished := false
 var round_active := false
+var escape_timed_out := false
 var disguised := false
 var disguise_visual: Node3D
 var hud_timer: Label
@@ -551,6 +552,7 @@ func _start_round() -> void:
 	_reset_loot_caches()
 	mall.close_exit()
 	finished = false
+	escape_timed_out = false
 	round_active = true
 	round_phase = "prepare"
 	phase_time = PREP_TIME
@@ -618,6 +620,7 @@ func _process(delta: float) -> void:
 		hud_status.text = "ВЫХОД ОТКРЫТ! Доберись до северных ворот за 45 секунд."
 	elif round_phase == "escape" and phase_time <= 0.0:
 		hud_status.text = "Ты не успел добраться до выхода."
+		escape_timed_out = true
 		_finish(false)
 	_update_hud()
 
@@ -823,8 +826,8 @@ func _finish(won: bool) -> void:
 	for button in weapon_buttons:
 		button.get_parent().visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var result_title := "ПОБЕДА!" if won else ("ВРЕМЯ ВЫШЛО" if round_phase == "escape" else "ТЕБЯ НАШЛИ")
-	var result_body := victory_message if won else ("Выход был открыт, но время истекло. В следующий раз двигайся к северным воротам заранее." if round_phase == "escape" else "Охотник обнаружил тебя. Попробуй другую точку, используй маскировку и способности.")
+	var result_title := "ПОБЕДА!" if won else ("ВРЕМЯ ВЫШЛО" if escape_timed_out else "ТЕБЯ НАШЛИ")
+	var result_body := victory_message if won else ("Выход был открыт, но время истекло. В следующий раз двигайся к северным воротам заранее." if escape_timed_out else "Охотник обнаружил тебя. Попробуй другую точку, используй маскировку и способности.")
 	_show_screen(
 		result_title,
 		result_body,
