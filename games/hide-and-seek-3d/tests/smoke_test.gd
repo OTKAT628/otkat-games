@@ -40,6 +40,13 @@ func _run_smoke_test() -> void:
 		return
 	game.difficulty_index = 1
 	game._apply_difficulty()
+	var old_sensitivity := game.sensitivity_index
+	var old_fov := game.fov_index
+	game.call("_cycle_sensitivity")
+	game.call("_cycle_fov")
+	if game.sensitivity_index == old_sensitivity or game.fov_index == old_fov:
+		_fail("Sensitivity and FOV controls did not cycle.")
+		return
 	var saved_settings := ConfigFile.new()
 	if saved_settings.load("user://otkat_hide_seek_profile.cfg") != OK:
 		_fail("Profile settings file was not saved.")
