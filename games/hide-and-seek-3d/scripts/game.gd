@@ -298,7 +298,7 @@ func _build_hud() -> void:
 
 	var weapon_row := HBoxContainer.new()
 	weapon_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	weapon_row.position = Vector2(-230, 192)
+	weapon_row.position = Vector2(-350, 192)
 	weapon_row.add_theme_constant_override("separation", 8)
 	layer.add_child(weapon_row)
 	for action in [
