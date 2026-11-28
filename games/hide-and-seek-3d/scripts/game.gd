@@ -922,6 +922,7 @@ func _unlock_weapon_skin_by_id(skin_id: String) -> bool:
 		for weapon in ArsenalRegistry.get_world_weapons(str(world_id)):
 			for skin in weapon.get("skins", []):
 				if str(skin.id) == skin_id:
+					inventory.unlock_weapon(str(weapon.id))
 					inventory.unlock_skin(skin_id)
 					return true
 	return false
@@ -940,6 +941,10 @@ func _unlock_all_weapon_skins() -> int:
 	for world_id in ArsenalRegistry.WORLD_NAMES.keys():
 		for weapon in ArsenalRegistry.get_world_weapons(str(world_id)):
 			for skin in weapon.get("skins", []):
+				var weapon_id := str(weapon.id)
+				if not inventory.owns_weapon(weapon_id):
+					added += 1
+				inventory.unlock_weapon(weapon_id)
 				var skin_id := str(skin.id)
 				if not inventory.owns_skin(skin_id):
 					added += 1
