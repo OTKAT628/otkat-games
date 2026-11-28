@@ -66,15 +66,16 @@ func leave_room(announce: bool = true) -> void:
 func _process(delta: float) -> void:
 	if not connection_active or not is_instance_valid(get_parent()):
 		return
-	var game = get_parent()
-	if not is_instance_valid(game.player) or not game.round_active:
+	var game := get_parent()
+	var local_player = game.get("player")
+	if not is_instance_valid(local_player) or not bool(game.get("round_active")):
 		return
 	send_timer -= delta
 	if send_timer > 0.0:
 		return
 	send_timer = SEND_INTERVAL
-	var position: Vector3 = game.player.global_position
-	var yaw: float = game.player.rotation.y
+	var position: Vector3 = local_player.global_position
+	var yaw: float = local_player.rotation.y
 	if room_host:
 		_apply_peer_state(1, position, yaw)
 		rpc("_apply_peer_state", 1, position, yaw)
