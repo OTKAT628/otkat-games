@@ -28,6 +28,15 @@ func _run_smoke_test() -> void:
 	if game.weapon_runtime.ammo_in_magazine <= 0 or not game.inventory.owns_weapon("ap_scout"):
 		_fail("Starter weapon or ammunition was not initialized.")
 		return
+	game.weapon_runtime.ammo_in_magazine = 7
+	game.weapon_runtime.reload_weapon()
+	if not game.weapon_runtime.is_reloading:
+		_fail("Reload did not start.")
+		return
+	game.weapon_runtime._complete_reload()
+	if game.weapon_runtime.ammo_in_magazine != 12:
+		_fail("Reload did not refill the magazine.")
+		return
 
 	game.player.global_position = game.mall.disguise_points[0] + Vector3(0, 0, 0.8)
 	game.call("_toggle_disguise")
