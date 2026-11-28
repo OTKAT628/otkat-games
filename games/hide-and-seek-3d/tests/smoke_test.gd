@@ -42,6 +42,15 @@ func _run_smoke_test() -> void:
 	if game.inventory.credits != credits_before_cache + 20 or not game.achievements.has("first_cache"):
 		_fail("Supply cache did not award credits and achievement.")
 		return
+	game.call("_start_round")
+	await process_frame
+	if game.loot_nodes.size() != 3:
+		_fail("Supply caches were not restored for a new round.")
+		return
+	for cache in game.loot_nodes:
+		if not is_instance_valid(cache):
+			_fail("A respawned supply cache is missing.")
+			return
 	game.weapon_runtime.ammo_in_magazine = 7
 	game.weapon_runtime.reload_weapon()
 	if not game.weapon_runtime.is_reloading:
@@ -52,6 +61,8 @@ func _run_smoke_test() -> void:
 		_fail("Reload did not refill the magazine.")
 		return
 
+	for i in range(game.loot_nodes.size()):
+		game.loot_nodes[i].global_position = Vector3(100.0 + i * 10.0, 0.0, 100.0)
 	game.player.global_position = game.mall.disguise_points[0] + Vector3(0, 0, 0.8)
 	game.call("_toggle_disguise")
 	if not game.player.disguised or game.player.collision_layer != 0 or game.weapon_runtime.is_weapon_visible():
