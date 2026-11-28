@@ -48,9 +48,16 @@ func _run_smoke_test() -> void:
 	if not game.achievements.has("first_win"):
 		_fail("Developer command did not unlock the requested achievement.")
 		return
+	game._execute_dev_command("/give skin ap_rivet_rust")
+	if not game.inventory.owns_weapon("ap_rivet") or not game.inventory.owns_skin("ap_rivet_rust"):
+		_fail("Giving a weapon skin did not also unlock its required weapon.")
+		return
 	game._execute_dev_command("/unlock all")
 	if game.inventory.owned_character_skins.size() < CharacterCosmetics.get_skins().size() or game.inventory.owned_maps.size() < MapRegistry.get_maps().size():
 		_fail("Developer unlock-all command did not unlock the current maps and character outfits.")
+		return
+	if game.inventory.owned_weapons.is_empty() or game.inventory.owned_skins.is_empty() or game.inventory.owned_signal_effects.size() < game.SIGNAL_EFFECTS.size() or game.achievements.size() < game.ACHIEVEMENT_LABELS.size():
+		_fail("Developer unlock-all command did not unlock every current item, signal effect and achievement.")
 		return
 	if CharacterCosmetics.get_skins().size() < 6:
 		_fail("The survivor outfit catalog is incomplete.")
