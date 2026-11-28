@@ -20,6 +20,14 @@ func _run_smoke_test() -> void:
 		_fail("Mall did not create enough disguise points.")
 		return
 
+	var old_difficulty := game.difficulty_index
+	game.call("_cycle_difficulty")
+	if game.difficulty_index == old_difficulty or game.hunter.hunt_speed <= 0.0:
+		_fail("Difficulty setting did not update hunter tuning.")
+		return
+	game.difficulty_index = 1
+	game._apply_difficulty()
+
 	game.call("_start_round")
 	await process_frame
 	if not game.round_active:
