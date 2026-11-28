@@ -39,6 +39,7 @@ static func apply_to(player: Node, skin_id: String) -> bool:
 	_set_part(visual, "ChestPatch", str(skin.trim))
 	var old_accessory := visual.get_node_or_null("CosmeticAccessory")
 	if old_accessory:
+		visual.remove_child(old_accessory)
 		old_accessory.queue_free()
 	_add_accessory(visual, str(skin.accessory), str(skin.trim), str(skin.helmet))
 	return true
