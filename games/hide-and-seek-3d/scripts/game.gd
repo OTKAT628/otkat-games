@@ -302,7 +302,11 @@ func _show_profile() -> void:
 	var unlocked_names: Array[String] = []
 	for achievement_id in achievements:
 		unlocked_names.append(str(ACHIEVEMENT_LABELS.get(achievement_id, achievement_id)))
-	var achievement_text := ", ".join(unlocked_names) if not unlocked_names.is_empty() else "Пока нет"
+	var achievement_text := "Пока нет"
+	if not unlocked_names.is_empty():
+		achievement_text = unlocked_names[0]
+		for i in range(1, unlocked_names.size()):
+			achievement_text += ", " + unlocked_names[i]
 	_show_screen(
 		"ПРОФИЛЬ ВЫЖИВШЕГО",
 		"Победы: %d\nПоражения: %d\nКредиты: %d\nОружие открыто: %d\nСкины открыты: %d\nДостижения: %d\n%s\n\nВыбранное оружие: %s" % [
