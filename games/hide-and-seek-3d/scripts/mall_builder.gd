@@ -342,10 +342,44 @@ func _build_interactables(map_id: String) -> void:
 	lid.position.y = 0.47
 	trash.add_child(lid)
 	var planter := _create_interactable("LooseFlowerPlanter", "planter", "Цветочный горшок", Vector3(-14.0, 0.42, -13.0), Color("#765847"), Vector3(0.92, 0.84, 0.92))
-	_create_interactable("SpilledCoffeeCup", "coffee", "Пролитый кофе", Vector3(-10.5, 0.08, 5.5), Color("#33241c"), Vector3(0.82, 0.08, 0.72))
-	_create_interactable("FallenChair", "chair", "Опрокинутый стул", Vector3(13.2, 0.38, 7.3), Color("#5a5550"), Vector3(0.72, 0.76, 0.72))
-	_create_interactable("LooseTable", "table", "Шаткий стол", Vector3(11.0, 0.42, 8.0), Color("#55483a"), Vector3(1.6, 0.84, 1.1))
-	_create_interactable("BrokenGlass", "glass", "Осколки стекла", Vector3(22.0, 0.08, -2.0), Color("#91a9a5"), Vector3(0.65, 0.08, 0.55))
+	var coffee_spill := _create_interactable("SpilledCoffeeCup", "coffee", "Пролитый кофе", Vector3(-10.5, 0.04, 5.5), Color("#33241c"), Vector3(0.92, 0.025, 0.72))
+	var coffee_mesh := CylinderMesh.new()
+	coffee_mesh.top_radius = 0.46
+	coffee_mesh.bottom_radius = 0.46
+	coffee_mesh.height = 0.025
+	(coffee_spill.get_node("Visual") as MeshInstance3D).mesh = coffee_mesh
+	var chair_prop := _create_interactable("FallenChair", "chair", "Опрокинутый стул", Vector3(13.2, 0.38, 7.3), Color("#5a5550"), Vector3(0.72, 0.76, 0.72))
+	chair_prop.rotation.z = -0.25
+	var chair_visual := chair_prop.get_node("Visual") as MeshInstance3D
+	chair_visual.mesh = BoxMesh.new()
+	chair_visual.mesh.size = Vector3(0.72, 0.12, 0.72)
+	var chair_back := MeshInstance3D.new()
+	var chair_back_mesh := BoxMesh.new()
+	chair_back_mesh.size = Vector3(0.12, 0.78, 0.72)
+	chair_back.mesh = chair_back_mesh
+	chair_back.material_override = _material(Color("#5a5550"))
+	chair_back.position = Vector3(-0.28, 0.38, 0.0)
+	chair_prop.add_child(chair_back)
+	var table_prop := _create_interactable("LooseTable", "table", "Шаткий стол", Vector3(11.0, 0.42, 8.0), Color("#55483a"), Vector3(1.6, 0.16, 1.1))
+	table_prop.rotation.z = 0.65
+	for leg_offset in [Vector3(-0.68, -0.42, -0.43), Vector3(0.68, -0.42, -0.43), Vector3(-0.68, -0.42, 0.43), Vector3(0.68, -0.42, 0.43)]:
+		var leg := MeshInstance3D.new()
+		var leg_mesh := BoxMesh.new()
+		leg_mesh.size = Vector3(0.11, 0.82, 0.11)
+		leg.mesh = leg_mesh
+		leg.material_override = _material(Color("#55483a"))
+		leg.position = leg_offset
+		table_prop.add_child(leg)
+	var glass_prop := _create_interactable("BrokenGlass", "glass", "Осколки стекла", Vector3(22.0, 0.06, -2.0), Color("#91a9a5"), Vector3(0.65, 0.035, 0.55))
+	for shard_index in range(5):
+		var shard := MeshInstance3D.new()
+		var shard_mesh := BoxMesh.new()
+		shard_mesh.size = Vector3(0.16 + shard_index * 0.025, 0.025, 0.08)
+		shard.mesh = shard_mesh
+		shard.material_override = _material(Color("#91a9a5"), 0.18, 0.28)
+		shard.position = Vector3(-0.25 + shard_index * 0.12, 0.035, rng.randf_range(-0.16, 0.16))
+		shard.rotation.y = rng.randf_range(-PI, PI)
+		glass_prop.add_child(shard)
 	var planter_visual := planter.get_node("Visual") as MeshInstance3D
 	var planter_mesh := CylinderMesh.new()
 	planter_mesh.top_radius = 0.39
@@ -404,18 +438,7 @@ func _build_environment_clutter(map_id: String) -> void:
 		puddle.rotation.y = rng.randf_range(-0.7, 0.7)
 		var rim := _box("CoffeeStainEdge", spill[1] * Vector3(1.12, 0.5, 1.12), spill[0] + Vector3(0.0, -0.004, 0.0), coffee_edge, false)
 		rim.rotation = puddle.rotation
-	# A toppled table and chairs create a small disturbed food-court zone.
-	var table := _box("OverturnedFoodCourtTable", Vector3(1.9, 0.14, 1.25), Vector3(11.0, 0.78, 8.0), wood, false)
-	table.rotation.z = 1.18
-	table.rotation.x = -0.16
-	for leg_offset in [Vector3(-0.72, -0.4, -0.42), Vector3(0.72, -0.4, -0.42), Vector3(-0.72, -0.4, 0.42), Vector3(0.72, -0.4, 0.42)]:
-		var leg := _box("TableLeg", Vector3(0.1, 0.82, 0.1), Vector3(11.0, 0.78, 8.0) + leg_offset, wood, false)
-		leg.rotation.z = 1.18
-	var chair := _box("FallenFoodCourtChair", Vector3(0.72, 0.12, 0.72), Vector3(13.2, 0.4, 7.3), fabric, false)
-	chair.rotation.z = -1.3
-	chair.rotation.x = 0.2
-	var chair_back := _box("FallenChairBack", Vector3(0.72, 0.85, 0.12), Vector3(13.55, 0.65, 7.3), fabric, false)
-	chair_back.rotation.z = -1.3
+	# The food-court table and chair are interactive props built below.
 	# Cracked shopfront glass and scattered fragments.
 	for shard in range(12):
 		var pos := Vector3(22.0 + rng.randf_range(-2.2, 2.2), 0.035, -2.0 + rng.randf_range(-1.6, 1.6))
@@ -446,9 +469,9 @@ func _build_repair_quest() -> void:
 		visual.rotation.z = 0.65
 	# A sealed maintenance room is built into the east service corridor.
 	_box("SecretRoomFloor", Vector3(5.4, 0.12, 6.4), Vector3(27.5, 0.06, -7.0), _material(Color("#353a3a")), false)
-	_box("SecretRoomBackWall", Vector3(0.18, 3.2, 6.4), Vector3(30.2, 1.6, -7.0), _material(Color("#343b3c")), false)
-	_box("SecretRoomNorthWall", Vector3(5.4, 3.2, 0.18), Vector3(27.5, 1.6, -10.2), _material(Color("#343b3c")), false)
-	_box("SecretRoomSouthWall", Vector3(5.4, 3.2, 0.18), Vector3(27.5, 1.6, -3.8), _material(Color("#343b3c")), false)
+	_box("SecretRoomBackWall", Vector3(0.18, 3.2, 6.4), Vector3(30.2, 1.6, -7.0), _material(Color("#343b3c")), true)
+	_box("SecretRoomNorthWall", Vector3(5.4, 3.2, 0.18), Vector3(27.5, 1.6, -10.2), _material(Color("#343b3c")), true)
+	_box("SecretRoomSouthWall", Vector3(5.4, 3.2, 0.18), Vector3(27.5, 1.6, -3.8), _material(Color("#343b3c")), true)
 	var door := _create_interactable("SealedMaintenanceDoor", "secret_door", "Запертая техническая дверь", Vector3(24.8, 1.3, -7.0), Color("#6a3730"), Vector3(0.24, 2.6, 2.1))
 	door.set_meta("door_open", false)
 	var panel := MeshInstance3D.new()
