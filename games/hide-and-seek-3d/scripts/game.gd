@@ -513,6 +513,14 @@ func _show_screen(title_text: String, body_text: String, buttons: Array) -> void
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
 
+	var button_scroll := ScrollContainer.new()
+	button_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	button_scroll.custom_minimum_size.y = 220
+	column.add_child(button_scroll)
+	var button_stack := VBoxContainer.new()
+	button_stack.add_theme_constant_override("separation", 8)
+	button_scroll.add_child(button_stack)
+
 	for item in buttons:
 		var button := Button.new()
 		button.text = str(item["text"])
@@ -539,7 +547,7 @@ func _show_screen(title_text: String, body_text: String, buttons: Array) -> void
 		button.add_theme_stylebox_override("pressed", button_pressed)
 		button.add_theme_stylebox_override("focus", button_hover)
 		button.pressed.connect(item["action"])
-		column.add_child(button)
+		button_stack.add_child(button)
 
 func _load_selected_map() -> void:
 	var config := ConfigFile.new()
