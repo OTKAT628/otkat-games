@@ -581,14 +581,15 @@ func _on_player_noise(point: Vector3, radius: float) -> void:
 func _on_decoy_created(point: Vector3, duration: float) -> void:
 	hunter.investigate_position(point, duration)
 	var decoy: Node3D
+	var visual_offset := Vector3.UP * 0.9
 	if player.disguised and is_instance_valid(disguise_visual):
 		decoy = disguise_visual.duplicate() as Node3D
-		decoy.global_position = point
+		visual_offset = Vector3.ZERO
 	else:
 		decoy = player.body_visual.duplicate() as Node3D
-		decoy.global_position = point + Vector3.UP * 0.9
 	decoy.name = "DecoyEcho"
 	add_child(decoy)
+	decoy.global_position = point + visual_offset
 	await get_tree().create_timer(duration).timeout
 	if is_instance_valid(decoy):
 		decoy.queue_free()
