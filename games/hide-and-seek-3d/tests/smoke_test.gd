@@ -138,11 +138,14 @@ func _run_smoke_test() -> void:
 	var wins_before_escape := game.total_wins
 	game.call("_start_round")
 	await process_frame
-	if not game.mall.exit_gate_visual.visible:
+	if not game.mall.exit_gate_visual.visible or game.mall.exit_gate_body.collision_layer != 1:
 		_fail("The exit gate did not close when a new round began.")
 		return
 	game.round_phase = "escape"
 	game.mall.open_exit()
+	if game.mall.exit_gate_visual.visible or game.mall.exit_gate_body.collision_layer != 0:
+		_fail("The exit gate did not visually and physically open.")
+		return
 	game.call("_on_extraction_body_entered", game.player)
 	if not game.finished or game.total_wins != wins_before_escape + 1:
 		_fail("Reaching the open extraction zone did not complete the round.")
