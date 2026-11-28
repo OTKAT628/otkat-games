@@ -343,7 +343,7 @@ func _show_friends_menu() -> void:
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	var viewport_size := get_viewport().get_visible_rect().size
-	var panel_size := Vector2(minf(560.0, viewport_size.x - 24.0), minf(610.0, viewport_size.y - 24.0))
+	var panel_size := Vector2(minf(560.0, viewport_size.x - 24.0), minf(760.0, viewport_size.y - 24.0))
 	panel.position = -panel_size * 0.5
 	panel.custom_minimum_size = panel_size
 	var style := StyleBoxFlat.new()
