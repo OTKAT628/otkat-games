@@ -12,7 +12,7 @@
 - Walk, sprint, crouch and stamina; sprinting creates noise events that the hunter investigates.
 - First- and third-person camera switching with camera collision handling.
 - Start menu, controls, settings, profile, armory, exit, preparation phase, timed hunt, 45-second escape phase, pause/resume, result screen and replay.
-- North wall opening, closed collision-backed gate, exit walkway and extraction Area3D; the gate opens after the hunt and the survivor must reach the zone to win.
+- North wall opening, closed collision-backed gate, exit walkway and extraction Area3D; the gate opens after the hunt and the survivor must reach the zone within 45 seconds. The hunter remains active during escape, and timeout is distinguished from capture.
 - Thirty disguise props across five forms with placement rejection around pillars, kiosk, escalator, shop partitions and other props. Collision and first-person weapon view are disabled while hidden and restored when leaving disguise.
 - Three collectible supply caches award 20 local credits each, respawn on every new round, and the first cache unlocks a persistent achievement.
 - Original modular low-poly survivor and masked hunter visuals.
