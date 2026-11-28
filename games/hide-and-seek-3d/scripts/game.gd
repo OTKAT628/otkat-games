@@ -12,6 +12,12 @@ const PREP_TIME := 12.0
 const ROUND_TIME := 150.0
 const SENSITIVITY_STEPS := [0.0016, 0.0024, 0.0032, 0.004]
 const FOV_STEPS := [70.0, 78.0, 88.0]
+const ACHIEVEMENT_LABELS := {
+	"first_hide": "Первое укрытие",
+	"first_win": "Первая победа",
+	"hunter_slayer": "Охотник повержен",
+	"first_ability": "Тактический трюк"
+}
 var sensitivity_index := 1
 var fov_index := 1
 
@@ -23,6 +29,7 @@ var inventory: OtkatCosmeticInventory
 var mall: AbandonedMallBuilder
 var total_wins := 0
 var total_losses := 0
+var achievements: Array[String] = []
 var selected_weapon_id := "ap_scout"
 var ability_buttons: Array[Button] = []
 var weapon_buttons: Array[Button] = []
@@ -276,6 +283,9 @@ func _load_profile_stats() -> void:
 	if config.load("user://otkat_hide_seek_profile.cfg") == OK:
 		total_wins = int(config.get_value("stats", "wins", 0))
 		total_losses = int(config.get_value("stats", "losses", 0))
+		achievements.clear()
+		for achievement_id in config.get_value("stats", "achievements", []):
+			achievements.append(str(achievement_id))
 		selected_weapon_id = str(config.get_value("loadout", "weapon", "ap_scout"))
 	if not inventory.owns_weapon(selected_weapon_id):
 		selected_weapon_id = "ap_scout"
@@ -284,18 +294,31 @@ func _save_profile_stats() -> void:
 	var config := ConfigFile.new()
 	config.set_value("stats", "wins", total_wins)
 	config.set_value("stats", "losses", total_losses)
+	config.set_value("stats", "achievements", achievements)
 	config.set_value("loadout", "weapon", selected_weapon_id)
 	config.save("user://otkat_hide_seek_profile.cfg")
 
 func _show_profile() -> void:
+	var unlocked_names: Array[String] = []
+	for achievement_id in achievements:
+		unlocked_names.append(str(ACHIEVEMENT_LABELS.get(achievement_id, achievement_id)))
+	var achievement_text := ", ".join(unlocked_names) if not unlocked_names.is_empty() else "Пока нет"
 	_show_screen(
 		"ПРОФИЛЬ ВЫЖИВШЕГО",
-		"Победы: %d\nПоражения: %d\nКредиты: %d\nОружие открыто: %d\nСкины открыты: %d\n\nВыбранное оружие: %s" % [
+		"Победы: %d\nПоражения: %d\nКредиты: %d\nОружие открыто: %d\nСкины открыты: %d\nДостижения: %d\n%s\n\nВыбранное оружие: %s" % [
 			total_wins, total_losses, inventory.credits, inventory.owned_weapons.size(),
-			inventory.owned_skins.size(), selected_weapon_id
+			inventory.owned_skins.size(), achievements.size(), achievement_text, selected_weapon_id
 		],
 		[{"text": "НАЗАД", "action": Callable(self, "_build_main_menu")}]
 	)
+
+func _unlock_achievement(achievement_id: String) -> void:
+	if achievements.has(achievement_id):
+		return
+	achievements.append(achievement_id)
+	_save_profile_stats()
+	if is_instance_valid(hud_status):
+		hud_status.text = "ДОСТИЖЕНИЕ: %s" % str(ACHIEVEMENT_LABELS.get(achievement_id, achievement_id))
 
 func _show_armory() -> void:
 	var buttons: Array = []
@@ -477,6 +500,7 @@ func _toggle_disguise() -> void:
 	disguised = true
 	player.set_disguised(true, anchor)
 	_create_disguise_visual(anchor, point_index % 5)
+	_unlock_achievement("first_hide")
 	hud_status.text = "Ты замаскировался. Не двигайся и следи за охотником."
 
 func _use_ability(ability_id: String) -> void:
@@ -518,6 +542,7 @@ func _on_weapon_hit(target: Object, weapon_id: String) -> void:
 		hud_status.text = "Попадание! Здоровье охотника: %d%%" % hunter.health
 
 func _on_hunter_defeated() -> void:
+	_unlock_achievement("hunter_slayer")
 	victory_message = "Ты победил охотника и открыл выход из торгового центра!"
 	_finish(true)
 
@@ -549,6 +574,7 @@ func _on_hunter_bagged(duration: float) -> void:
 	hud_status.text = "Охотник замедлен на %.1f сек." % duration
 
 func _on_ability_used(ability_id: String, cooldown: float) -> void:
+	_unlock_achievement("first_ability")
 	var names := {"decoy": "Обман", "freeze": "Заморозка", "bag": "Мешок"}
 	hud_status.text = "%s активирована. Перезарядка: %d сек." % [names.get(ability_id, ability_id), int(cooldown)]
 
@@ -630,6 +656,7 @@ func _finish(won: bool) -> void:
 		return
 	if won:
 		total_wins += 1
+		_unlock_achievement("first_win")
 		inventory.add_credits(100)
 		victory_message += "\nНаграда: +100 кредитов."
 	else:
