@@ -16,6 +16,9 @@ func _run_smoke_test() -> void:
 	if game.player == null or game.hunter == null or game.mall == null:
 		_fail("Game did not create player, hunter and mall.")
 		return
+	if game.friends_network == null or not game.friends_network.has_method("host_room") or not game.friends_network.has_method("join_room"):
+		_fail("Friends room networking controls did not initialize.")
+		return
 	if not is_instance_valid(game.screen_layer):
 		_fail("Main menu did not initialize.")
 		return
