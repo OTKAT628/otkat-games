@@ -325,6 +325,12 @@ func _build_interactables(map_id: String) -> void:
 	screen.position = Vector3(0.0, 0.35, -0.43)
 	vending.add_child(screen)
 	var trash := _create_interactable("LooseTrashBin", "trash", "Мусорная корзина", Vector3(18.0, 0.42, 16.0), Color("#59615c"), Vector3(0.72, 0.84, 0.72))
+	var trash_visual := trash.get_node("Visual") as MeshInstance3D
+	var trash_mesh := CylinderMesh.new()
+	trash_mesh.top_radius = 0.36
+	trash_mesh.bottom_radius = 0.43
+	trash_mesh.height = 0.84
+	trash_visual.mesh = trash_mesh
 	var lid := MeshInstance3D.new()
 	var lid_mesh := CylinderMesh.new()
 	lid_mesh.top_radius = 0.42
@@ -335,6 +341,12 @@ func _build_interactables(map_id: String) -> void:
 	lid.position.y = 0.47
 	trash.add_child(lid)
 	var planter := _create_interactable("LooseFlowerPlanter", "planter", "Цветочный горшок", Vector3(-14.0, 0.42, -13.0), Color("#765847"), Vector3(0.92, 0.84, 0.92))
+	var planter_visual := planter.get_node("Visual") as MeshInstance3D
+	var planter_mesh := CylinderMesh.new()
+	planter_mesh.top_radius = 0.39
+	planter_mesh.bottom_radius = 0.46
+	planter_mesh.height = 0.84
+	planter_visual.mesh = planter_mesh
 	var flower := MeshInstance3D.new()
 	var flower_mesh := SphereMesh.new()
 	flower_mesh.radius = 0.42
@@ -355,11 +367,18 @@ func _build_interactables(map_id: String) -> void:
 	}
 	easter_egg_node = _create_interactable("HiddenEasterEgg", "easter_egg", str(egg_names.get(map_id, "Секрет OTKAT")), egg_positions.get(map_id, Vector3(9.2, 0.38, -7.4)), Color("#e8c34f"), Vector3(0.42, 0.42, 0.42))
 	easter_egg_node.set_meta("easter_map_id", map_id)
+	var egg_visual := easter_egg_node.get_node("Visual") as MeshInstance3D
+	var egg_mesh := SphereMesh.new()
+	egg_mesh.radius = 0.24
+	egg_mesh.height = 0.46
+	egg_visual.mesh = egg_mesh
+	egg_visual.position.y = 0.08
+	egg_visual.rotation.z = 0.28
 	var glow := OmniLight3D.new()
 	glow.name = "EasterEggGlow"
 	glow.light_color = Color("#f4ca58")
-	glow.light_energy = 0.48
-	glow.omni_range = 2.2
+	glow.light_energy = 0.22
+	glow.omni_range = 1.2
 	easter_egg_node.add_child(glow)
 
 func _build_overgrowth() -> void:
