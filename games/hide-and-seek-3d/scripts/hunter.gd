@@ -4,9 +4,9 @@ class_name MallHunter
 signal caught_survivor
 signal hunter_defeated
 
-const HUNT_SPEED := 5.6
-const PATROL_SPEED := 2.4
-const DETECTION_RANGE := 19.0
+var hunt_speed := 5.6
+var patrol_speed := 2.4
+var detection_range := 19.0
 const CATCH_RANGE := 1.55
 const GRAVITY := 18.0
 
@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 	if lure_time > 0.0:
-		_move_toward(lure_position, PATROL_SPEED * 1.25, delta)
+		_move_toward(lure_position, patrol_speed * 1.25, delta)
 		if global_position.distance_to(lure_position) < 1.1:
 			lure_time = 0.0
 			state = "investigate"
@@ -130,7 +130,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_patrol(delta)
 			return
-	var effective_detection_range := DETECTION_RANGE
+	var effective_detection_range := detection_range
 	if target.is_crouching:
 		effective_detection_range = 10.0
 	elif target.is_sprinting:
@@ -148,12 +148,12 @@ func _physics_process(delta: float) -> void:
 
 	match state:
 		"chase":
-			var speed := HUNT_SPEED * (0.55 if bagged_time > 0.0 else 1.0)
+			var speed := hunt_speed * (0.55 if bagged_time > 0.0 else 1.0)
 			_move_toward(target_pos, speed, delta)
 			if distance <= CATCH_RANGE:
 				caught_survivor.emit()
 		"investigate":
-			_move_toward(search_position, PATROL_SPEED, delta)
+			_move_toward(search_position, patrol_speed, delta)
 			search_time -= delta
 			if search_time <= 0.0 or global_position.distance_to(search_position) < 1.0:
 				state = "patrol"
@@ -198,7 +198,7 @@ func _patrol(delta: float) -> void:
 	if global_position.distance_to(point) < 1.2:
 		patrol_index = (patrol_index + 1) % patrol_points.size()
 		point = patrol_points[patrol_index]
-	_move_toward(point, PATROL_SPEED, delta)
+	_move_toward(point, patrol_speed, delta)
 
 func _move_toward(point: Vector3, speed: float, delta: float) -> void:
 	var flat := point - global_position
