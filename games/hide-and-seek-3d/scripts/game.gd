@@ -68,6 +68,10 @@ var disguise_visual: Node3D
 var whistle_cooldown := 0.0
 var whistles_used_this_round := 0
 var signal_menu: PopupMenu
+var chat_panel: PanelContainer
+var chat_log: RichTextLabel
+var chat_input: LineEdit
+var chat_button: Button
 var hud_timer: Label
 var hud_status: Label
 var hud_hint: Label
@@ -85,6 +89,7 @@ func _ready() -> void:
 	friends_network.name = "FriendsNetwork"
 	add_child(friends_network)
 	friends_network.connection_status_changed.connect(_on_friends_connection_status)
+	friends_network.chat_message_received.connect(_on_chat_message_received)
 	_load_selected_map()
 	_build_world()
 	_spawn_characters()
@@ -322,6 +327,16 @@ func _build_hud() -> void:
 		weapon_buttons.append(weapon_button)
 	weapon_row.visible = OS.has_feature("mobile")
 
+	chat_button = Button.new()
+	chat_button.name = "ChatButton"
+	chat_button.text = "ЧАТ"
+	chat_button.custom_minimum_size = Vector2(92, 44)
+	chat_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	chat_button.position = Vector2(-106, 70)
+	chat_button.pressed.connect(_toggle_chat_panel)
+	layer.add_child(chat_button)
+	_build_chat_panel(layer)
+
 	var crosshair := Label.new()
 	crosshair.text = "+"
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -329,6 +344,82 @@ func _build_hud() -> void:
 	crosshair.add_theme_font_size_override("font_size", 25)
 	crosshair.add_theme_color_override("font_color", Color(1, 0.91, 0.66, 0.8))
 	layer.add_child(crosshair)
+
+func _build_chat_panel(layer: CanvasLayer) -> void:
+	chat_panel = PanelContainer.new()
+	chat_panel.name = "ChatPanel"
+	chat_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	chat_panel.position = Vector2(-372, 122)
+	chat_panel.custom_minimum_size = Vector2(350, 330)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.045, 0.06, 0.96)
+	style.border_color = Color("#a9873e")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	chat_panel.add_theme_stylebox_override("panel", style)
+	layer.add_child(chat_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	chat_panel.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title := Label.new()
+	title.text = "ЧАТ КОМНАТЫ / ИГРЫ"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color", Color("#f3d16b"))
+	header.add_child(title)
+	var close_button := Button.new()
+	close_button.text = "×"
+	close_button.pressed.connect(_toggle_chat_panel)
+	header.add_child(close_button)
+	chat_log = RichTextLabel.new()
+	chat_log.name = "ChatHistory"
+	chat_log.bbcode_enabled = true
+	chat_log.fit_content = false
+	chat_log.scroll_following = true
+	chat_log.custom_minimum_size = Vector2(320, 220)
+	column.add_child(chat_log)
+	var send_row := HBoxContainer.new()
+	column.add_child(send_row)
+	chat_input = LineEdit.new()
+	chat_input.name = "ChatInput"
+	chat_input.placeholder_text = "Напиши сообщение…"
+	chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chat_input.max_length = 180
+	chat_input.text_submitted.connect(_send_chat_from_input)
+	send_row.add_child(chat_input)
+	var send_button := Button.new()
+	send_button.text = "ОТПРАВИТЬ"
+	send_button.pressed.connect(_send_chat_from_input.bind(""))
+	send_row.add_child(send_button)
+	chat_panel.visible = false
+
+func _toggle_chat_panel() -> void:
+	if not is_instance_valid(chat_panel):
+		return
+	chat_panel.visible = not chat_panel.visible
+	if chat_panel.visible and is_instance_valid(chat_input):
+		chat_input.grab_focus()
+
+func _send_chat_from_input(_submitted_text: String = "") -> void:
+	if not is_instance_valid(chat_input):
+		return
+	var message := chat_input.text.strip_edges()
+	if message.is_empty():
+		return
+	friends_network.send_chat_message(message)
+	chat_input.clear()
+
+func _on_chat_message_received(sender: String, message: String) -> void:
+	if not is_instance_valid(chat_log):
+		return
+	var safe_sender := sender.replace("[", "\\[").replace("]", "\\]")
+	var safe_message := message.replace("[", "\\[").replace("]", "\\]")
+	chat_log.append_text("[color=#f3d16b]%s[/color]: %s\n" % [safe_sender, safe_message])
 
 func _build_main_menu() -> void:
 	_show_screen(
@@ -471,6 +562,8 @@ func _on_friends_connection_status(message: String, connected: bool) -> void:
 	if is_instance_valid(friends_status_label):
 		friends_status_label.text = message
 		friends_status_label.add_theme_color_override("font_color", Color("#8fd2a0") if connected else Color("#d9bd78"))
+	if is_instance_valid(chat_button):
+		chat_button.visible = connected or round_active
 
 func _show_screen(title_text: String, body_text: String, buttons: Array) -> void:
 	if is_instance_valid(screen_layer):
