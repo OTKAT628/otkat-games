@@ -682,6 +682,7 @@ func _on_weapon_hit(target: Object, weapon_id: String) -> void:
 		hud_status.text = "Попадание! Здоровье охотника: %d%%" % hunter.health
 
 func _on_hunter_defeated() -> void:
+	mall.open_exit()
 	_unlock_achievement("hunter_slayer")
 	victory_message = "Ты победил охотника и открыл выход из торгового центра!"
 	_finish(true)
