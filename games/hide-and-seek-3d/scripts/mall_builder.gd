@@ -360,6 +360,14 @@ func _build_interactables(map_id: String) -> void:
 	chair_back.material_override = _material(Color("#5a5550"))
 	chair_back.position = Vector3(-0.28, 0.38, 0.0)
 	chair_prop.add_child(chair_back)
+	for leg_offset in [Vector3(-0.27, -0.25, -0.27), Vector3(0.27, -0.25, -0.27), Vector3(-0.27, -0.25, 0.27), Vector3(0.27, -0.25, 0.27)]:
+		var chair_leg := MeshInstance3D.new()
+		var chair_leg_mesh := BoxMesh.new()
+		chair_leg_mesh.size = Vector3(0.07, 0.5, 0.07)
+		chair_leg.mesh = chair_leg_mesh
+		chair_leg.material_override = _material(Color("#5a5550"))
+		chair_leg.position = leg_offset
+		chair_prop.add_child(chair_leg)
 	var table_prop := _create_interactable("LooseTable", "table", "Шаткий стол", Vector3(11.0, 0.42, 8.0), Color("#55483a"), Vector3(1.6, 0.16, 1.1))
 	table_prop.rotation.z = 0.65
 	for leg_offset in [Vector3(-0.68, -0.42, -0.43), Vector3(0.68, -0.42, -0.43), Vector3(-0.68, -0.42, 0.43), Vector3(0.68, -0.42, 0.43)]:
