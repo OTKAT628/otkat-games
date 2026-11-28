@@ -48,7 +48,15 @@ const ACHIEVEMENT_LABELS := {
 	"three_abilities": "Тактический специалист",
 	"first_escape": "Успешный побег",
 	"no_noise_escape": "Тихий выход",
-	"all_eggs": "Хранитель секретов"
+	"all_eggs": "Хранитель секретов",
+	"relay_first_part": "Первая деталь",
+	"relay_repaired": "Сборщик реликвии",
+	"secret_door_open": "За закрытой дверью",
+	"secret_room_reward": "Сокровище заброшенного ТЦ",
+	"coffee_spill": "Кофе больше не спасти",
+	"fallen_furniture": "Мебель не пережила ночь",
+	"glass_breaker": "Хрупкое наследие",
+	"repair_quest_complete": "Секретный маршрут открыт"
 }
 var sensitivity_index := 1
 var fov_index := 1
@@ -75,6 +83,10 @@ var collected_cache_count := 0
 var hide_count := 0
 var ability_use_count := 0
 var quiet_escape_ready := true
+var secret_parts: Array[String] = []
+var secret_module_ready := false
+var secret_door_open := false
+var secret_reward_claimed := false
 var ability_buttons: Array[Button] = []
 var weapon_buttons: Array[Button] = []
 var ammo_label: Label
@@ -127,6 +139,7 @@ func _build_world() -> void:
 	mall.name = "AbandonedShoppingMall"
 	add_child(mall)
 	mall.build(selected_map_id)
+	_restore_secret_quest_objects()
 	extraction_area = Area3D.new()
 	extraction_area.name = "ExtractionZone"
 	extraction_area.position = Vector3(0, 1.0, -32.0)
@@ -139,6 +152,26 @@ func _build_world() -> void:
 	extraction_area.add_child(extraction_shape)
 	extraction_area.body_entered.connect(_on_extraction_body_entered)
 	add_child(extraction_area)
+
+func _restore_secret_quest_objects() -> void:
+	if selected_map_id != "mall_abandoned":
+		return
+	for item in mall.interactable_nodes.duplicate():
+		if not is_instance_valid(item):
+			continue
+		var kind := str(item.get_meta("interaction_kind", ""))
+		if kind == "relay_part" and secret_parts.has(str(item.get_meta("part_id", ""))):
+			mall.interactable_nodes.erase(item)
+			item.queue_free()
+		elif kind == "secret_door":
+			if secret_door_open:
+				item.rotation.y = -1.35
+				item.set_meta("door_open", true)
+			else:
+				item.set_meta("door_open", false)
+		elif kind == "secret_reward" and secret_reward_claimed:
+			mall.interactable_nodes.erase(item)
+			item.queue_free()
 
 func _spawn_characters() -> void:
 	player = PlayerController.new()
@@ -266,15 +299,65 @@ func _try_interact_with_world_object() -> bool:
 		hud_status.text = "ПАСХАЛЬНЫЙ ПРЕДМЕТ: %s  +75 КРЕДИТОВ" % title
 		_play_game_sound("ability")
 		return true
+	if kind == "relay_part":
+		var part_id := str(nearest.get_meta("part_id", ""))
+		nearest.queue_free()
+		if not secret_parts.has(part_id):
+			secret_parts.append(part_id)
+			_save_profile_stats()
+		if secret_parts.size() == 1:
+			_unlock_achievement("relay_first_part")
+		if secret_parts.size() >= 3:
+			_unlock_achievement("relay_repaired")
+			hud_status.text = "Все три детали собраны! Отнеси их к старому торговому автомату."
+		else:
+			hud_status.text = "Найдена деталь: %s (%d/3)" % [title, secret_parts.size()]
+		_play_game_sound("interact")
+		return true
+	if kind == "secret_door":
+		if secret_door_open:
+			hud_status.text = "Техническая дверь уже открыта."
+			return true
+		if not secret_module_ready:
+			hud_status.text = "Дверь заперта. Сначала собери три детали и обменяй их у автомата."
+			return true
+		secret_door_open = true
+		nearest.set_meta("door_open", true)
+		nearest.rotation.y = -1.35
+		_save_profile_stats()
+		_unlock_achievement("secret_door_open")
+		_unlock_achievement("repair_quest_complete")
+		hud_status.text = "Дверь открыта! Внутри спрятана реликвия OTKAT."
+		_play_game_sound("ability")
+		return true
+	if kind == "secret_reward":
+		if not secret_door_open or secret_reward_claimed:
+			hud_status.text = "Реликвия пока недоступна."
+			return true
+		secret_reward_claimed = true
+		nearest.queue_free()
+		inventory.add_credits(300)
+		dev_test_points += 150
+		_save_profile_stats()
+		_unlock_achievement("secret_room_reward")
+		hud_status.text = "ЗОЛОТАЯ ЭМБЛЕМА OTKAT: +300 МОНЕТ, +150 БОНУСНЫХ ОЧКОВ!"
+		_play_game_sound("ability")
+		return true
 	if not interacted_object_kinds.has(kind):
 		interacted_object_kinds.append(kind)
 	match kind:
 		"vending":
-			nearest.rotate_y(0.18)
-			nearest.position.z += 0.18
-			inventory.add_credits(5)
-			_unlock_achievement("vending_explorer")
-			hud_status.text = "Ты ударил по автомату. Он загудел и выдал +5 кредитов."
+			if selected_map_id == "mall_abandoned" and secret_parts.size() >= 3 and not secret_module_ready:
+				secret_module_ready = true
+				_save_profile_stats()
+				hud_status.text = "Автомат обменял три детали на энергетический модуль. Найди техническую дверь!"
+				_unlock_achievement("relay_repaired")
+			else:
+				nearest.rotate_y(0.18)
+				nearest.position.z += 0.18
+				inventory.add_credits(5)
+				_unlock_achievement("vending_explorer")
+				hud_status.text = "Ты ударил по автомату. Он загудел и выдал +5 кредитов."
 			_play_game_sound("interact")
 		"trash":
 			nearest.rotation.z = -0.95
@@ -285,6 +368,26 @@ func _try_interact_with_world_object() -> bool:
 			nearest.rotation.x = 0.85
 			_unlock_achievement("flower_fall")
 			hud_status.text = "Цветочный горшок упал на бок!"
+			_play_game_sound("interact")
+		"coffee":
+			nearest.rotate_y(0.35)
+			_unlock_achievement("coffee_spill")
+			hud_status.text = "Ты задел стакан — кофе разлилось ещё сильнее."
+			_play_game_sound("interact")
+		"chair":
+			nearest.rotation.z = -1.25
+			_unlock_achievement("fallen_furniture")
+			hud_status.text = "Стул опрокинут!"
+			_play_game_sound("interact")
+		"table":
+			nearest.rotation.z = 1.0
+			_unlock_achievement("fallen_furniture")
+			hud_status.text = "Стол с грохотом перевернулся!"
+			_play_game_sound("interact")
+		"glass":
+			nearest.queue_free()
+			_unlock_achievement("glass_breaker")
+			hud_status.text = "Осколки стекла разлетелись по полу."
 			_play_game_sound("interact")
 	if interacted_object_kinds.size() >= 3:
 		_unlock_achievement("mall_interactor")
@@ -864,6 +967,12 @@ func _load_profile_stats() -> void:
 		achievements.clear()
 		for achievement_id in config.get_value("stats", "achievements", []):
 			achievements.append(str(achievement_id))
+		secret_parts.clear()
+		for part_id in config.get_value("secret_quest", "parts", []):
+			secret_parts.append(str(part_id))
+		secret_module_ready = bool(config.get_value("secret_quest", "module_ready", false))
+		secret_door_open = bool(config.get_value("secret_quest", "door_open", false))
+		secret_reward_claimed = bool(config.get_value("secret_quest", "reward_claimed", false))
 		selected_weapon_id = str(config.get_value("loadout", "weapon", "ap_scout"))
 		difficulty_index = clampi(int(config.get_value("settings", "difficulty", 1)), 0, DIFFICULTIES.size() - 1)
 		sensitivity_index = clampi(int(config.get_value("settings", "sensitivity", sensitivity_index)), 0, SENSITIVITY_STEPS.size() - 1)
@@ -888,6 +997,10 @@ func _save_profile_stats() -> void:
 	config.set_value("stats", "losses", total_losses)
 	config.set_value("stats", "dev_test_points", dev_test_points)
 	config.set_value("stats", "achievements", achievements)
+	config.set_value("secret_quest", "parts", secret_parts)
+	config.set_value("secret_quest", "module_ready", secret_module_ready)
+	config.set_value("secret_quest", "door_open", secret_door_open)
+	config.set_value("secret_quest", "reward_claimed", secret_reward_claimed)
 	config.set_value("loadout", "weapon", selected_weapon_id)
 	config.set_value("settings", "difficulty", difficulty_index)
 	config.set_value("settings", "sensitivity", sensitivity_index)
