@@ -189,7 +189,7 @@ func _build_props() -> void:
 				found_position = true
 				break
 		if not found_position:
-			pos = Vector3(-26.0 + float(i % 6) * 10.0, 0.0, -18.0 + float(i / 6) * 7.0)
+			pos = Vector3(-26.0 + float(i % 6) * 10.0, 0.0, -18.0 + float(floori(float(i) / 6.0)) * 7.0)
 		var kind := i % 5
 		match kind:
 			0:
