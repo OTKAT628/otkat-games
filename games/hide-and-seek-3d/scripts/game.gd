@@ -664,7 +664,8 @@ func _toggle_disguise() -> void:
 	var anchor: Vector3 = mall.disguise_points[point_index]
 	disguised = true
 	player.set_disguised(true, anchor)
-	_create_disguise_visual(anchor, point_index % 5)
+	var prop_kind := mall.disguise_kinds[point_index] if point_index < mall.disguise_kinds.size() else 0
+	_create_disguise_visual(anchor, prop_kind)
 	_unlock_achievement("first_hide")
 	hud_status.text = "Ты замаскировался. Не двигайся и следи за охотником."
 
