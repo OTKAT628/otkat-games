@@ -8,7 +8,7 @@ Open `project.godot` in Godot 4.7.2 and run the main scene.
 - Main menu, help, settings, profile, armory and exit.
 - First-person and collision-aware third-person camera modes.
 - Keyboard/mouse and Android touch controls.
-- Initial friends-room networking: ENet host/join by IP and UDP port, up to 12 peers, remote survivor presence, disconnect cleanup and host-triggered round start. LAN play can use the host's local IP; internet play may require UDP port forwarding.
+- Initial friends-room networking: ENet host/join by IP and UDP port, room name and password check, up to 12 peers, remote player presence, disconnect cleanup and host-triggered round start. LAN play can use the host's local IP; internet play may require UDP port forwarding.
 - Walk, sprint, crouch, stamina and noise-based hunter investigation.
 - Easy/normal/hard difficulty presets with saved hunter speed, patrol speed, detection range and round duration.
 - Twelve-second preparation, then a 120/150/180-second hunt depending on difficulty, followed by a 45-second escape phase through the opened north gate.
