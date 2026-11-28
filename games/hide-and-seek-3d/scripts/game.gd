@@ -861,7 +861,7 @@ func _execute_dev_command(raw_command: String) -> String:
 						_unlock_achievement(str(achievement_id))
 					return "Открыты все %d доступных достижений." % ACHIEVEMENT_LABELS.size()
 				if not ACHIEVEMENT_LABELS.has(value):
-					return "Неизвестное достижение. Используй /help; ID: %s." % ", ".join(ACHIEVEMENT_LABELS.keys())
+					return "Неизвестное достижение. Напиши /help и проверь ID."
 				var was_unlocked := achievements.has(value)
 				_unlock_achievement(value)
 				return "Достижение уже открыто." if was_unlocked else "Открыто достижение: %s." % str(ACHIEVEMENT_LABELS[value])
@@ -872,7 +872,7 @@ func _execute_dev_command(raw_command: String) -> String:
 			"skin", "скин":
 				if _unlock_weapon_skin_by_id(value):
 					return "Скин %s добавлен в инвентарь." % value
-				return "Скин с ID «%s» не найден."
+				return "Скин с ID «%s» не найден." % value
 			_:
 				return "Неизвестный тип выдачи. Используй /help."
 	if command == "/unlock":
@@ -902,6 +902,8 @@ func _execute_dev_command(raw_command: String) -> String:
 				total += _unlock_all_weapon_skins()
 				for map_data in MapRegistry.get_maps():
 					inventory.unlock_map(str(map_data.id))
+				for achievement_id in ACHIEVEMENT_LABELS.keys():
+					_unlock_achievement(str(achievement_id))
 				return "Полная разблокировка текущего каталога завершена. Добавлено %d предметов/обликов; открыты все текущие варианты карт и достижения." % total
 			_:
 				return "Неизвестная категория. Используй /help."
