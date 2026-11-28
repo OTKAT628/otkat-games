@@ -59,6 +59,8 @@ var round_active := false
 var escape_timed_out := false
 var disguised := false
 var disguise_visual: Node3D
+var whistle_cooldown := 0.0
+var whistles_used_this_round := 0
 var hud_timer: Label
 var hud_status: Label
 var hud_hint: Label
@@ -255,7 +257,7 @@ func _build_hud() -> void:
 	column.add_child(hud_status)
 
 	hud_hint = Label.new()
-	hud_hint.text = "WASD — движение  •  E — тайник / маскировка  •  мышь — обзор  •  Esc — пауза"
+	hud_hint.text = "WASD — движение  •  E — тайник / маскировка  •  H — сигнал  •  мышь — обзор  •  Esc — пауза"
 	hud_hint.add_theme_font_size_override("font_size", 14)
 	hud_hint.add_theme_color_override("font_color", Color("#aeb8b8"))
 	column.add_child(hud_hint)
@@ -301,7 +303,8 @@ func _build_hud() -> void:
 	layer.add_child(weapon_row)
 	for action in [
 		{"label": "СТРЕЛЯТЬ", "callback": Callable(self, "_fire_weapon")},
-		{"label": "ПЕРЕЗАРЯДИТЬ", "callback": Callable(self, "_reload_weapon")}
+		{"label": "ПЕРЕЗАРЯДИТЬ", "callback": Callable(self, "_reload_weapon")},
+		{"label": "СВИСТНУТЬ +5", "callback": Callable(self, "_whistle_for_help")}
 	]:
 		var weapon_button := Button.new()
 		weapon_button.text = str(action.label)
@@ -792,6 +795,8 @@ func _start_round(sync_from_host: bool = false) -> void:
 	round_phase = "prepare"
 	phase_time = PREP_TIME
 	disguised = false
+	whistle_cooldown = 0.0
+	whistles_used_this_round = 0
 	if is_instance_valid(disguise_visual):
 		disguise_visual.queue_free()
 	player.set_disguised(false)
@@ -847,6 +852,7 @@ func _process(delta: float) -> void:
 	if not round_active or finished:
 		return
 	phase_time -= delta
+	whistle_cooldown = maxf(0.0, whistle_cooldown - delta)
 	if round_phase == "prepare" and phase_time <= 0.0:
 		round_phase = "hunt"
 		phase_time = round_duration
@@ -892,6 +898,25 @@ func _use_ability(ability_id: String) -> void:
 		ability_position += Vector3.UP * 0.5
 	abilities.global_position = ability_position
 	abilities.use_ability(ability_id, hunter)
+
+func _whistle_for_help() -> void:
+	if not round_active or finished or (round_phase != "hunt" and round_phase != "escape"):
+		hud_status.text = "Подавать сигнал можно только во время охоты или побега."
+		return
+	if not disguised or not player.disguised:
+		hud_status.text = "Чтобы позвать на помощь, сначала замаскируйся."
+		return
+	if whistles_used_this_round >= 3:
+		hud_status.text = "На этот раунд сигналы закончились."
+		return
+	if whistle_cooldown > 0.0:
+		hud_status.text = "Подожди ещё %d сек. перед следующим сигналом." % ceili(whistle_cooldown)
+		return
+	whistles_used_this_round += 1
+	whistle_cooldown = 25.0
+	inventory.add_credits(5)
+	hunter.investigate_position(player.global_position, 5.0)
+	hud_status.text = "СИГНАЛ ПОДАН: +5 КРЕДИТОВ. Охотник услышал звук! (%d/3)" % whistles_used_this_round
 
 func _fire_weapon() -> void:
 	if not round_active or finished or (round_phase != "hunt" and round_phase != "escape"):
@@ -1144,6 +1169,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_use_ability("freeze")
 		elif event.keycode == KEY_G:
 			_use_ability("bag")
+		elif event.keycode == KEY_H:
+			_whistle_for_help()
 
 func _update_hud() -> void:
 	if not is_instance_valid(hud_timer) or not round_active:
