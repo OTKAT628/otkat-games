@@ -1010,6 +1010,15 @@ func _spawn_signal_effect(effect_id: String) -> void:
 		process_material.gravity = Vector3(0.0, -4.5, 0.0)
 		process_material.scale_min = 0.07
 		process_material.scale_max = 0.16
+		var confetti_gradient := Gradient.new()
+		confetti_gradient.add_point(0.0, Color("#ffcf4a"))
+		confetti_gradient.add_point(0.28, Color("#ff6b6b"))
+		confetti_gradient.add_point(0.56, Color("#56d8c8"))
+		confetti_gradient.add_point(0.82, Color("#a98bff"))
+		confetti_gradient.add_point(1.0, Color("#f5f0dc"))
+		var confetti_ramp := GradientTexture1D.new()
+		confetti_ramp.gradient = confetti_gradient
+		process_material.color_ramp = confetti_ramp
 		particles.process_material = process_material
 		var confetti_mesh := BoxMesh.new()
 		confetti_mesh.size = Vector3(0.12, 0.045, 0.025)
@@ -1020,8 +1029,8 @@ func _spawn_signal_effect(effect_id: String) -> void:
 		var balloon := MeshInstance3D.new()
 		balloon.name = "RewardBalloon"
 		var balloon_mesh := SphereMesh.new()
-		balloon_mesh.radius = 0.62
-		balloon_mesh.height = 1.35
+		balloon_mesh.radius = 0.88
+		balloon_mesh.height = 1.85
 		balloon.mesh = balloon_mesh
 		var balloon_material := StandardMaterial3D.new()
 		balloon_material.albedo_color = Color("#f4c94f")
