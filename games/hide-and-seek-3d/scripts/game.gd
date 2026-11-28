@@ -185,6 +185,16 @@ func _build_hud() -> void:
 	panel.position = Vector2(14, 14)
 	var viewport_size := get_viewport().get_visible_rect().size
 	panel.custom_minimum_size = Vector2(minf(420.0, viewport_size.x - 28.0), 116.0)
+	var hud_style := StyleBoxFlat.new()
+	hud_style.bg_color = Color(0.055, 0.075, 0.085, 0.88)
+	hud_style.border_color = Color("#a9873e")
+	hud_style.set_border_width_all(1)
+	hud_style.set_corner_radius_all(10)
+	hud_style.content_margin_left = 12
+	hud_style.content_margin_right = 12
+	hud_style.content_margin_top = 8
+	hud_style.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", hud_style)
 	layer.add_child(panel)
 	var column := VBoxContainer.new()
 	panel.add_child(column)
@@ -336,6 +346,26 @@ func _show_screen(title_text: String, body_text: String, buttons: Array) -> void
 		button.text = str(item["text"])
 		button.custom_minimum_size = Vector2(0, 48)
 		button.add_theme_font_size_override("font_size", 17)
+		button.add_theme_color_override("font_color", Color("#e8e4d7"))
+		button.add_theme_color_override("font_hover_color", Color("#fff1b7"))
+		button.add_theme_color_override("font_pressed_color", Color("#171d22"))
+		var button_normal := StyleBoxFlat.new()
+		button_normal.bg_color = Color("#252e32")
+		button_normal.border_color = Color("#75633d")
+		button_normal.set_border_width_all(1)
+		button_normal.set_corner_radius_all(7)
+		button_normal.content_margin_left = 12
+		button_normal.content_margin_right = 12
+		var button_hover := button_normal.duplicate() as StyleBoxFlat
+		button_hover.bg_color = Color("#384448")
+		button_hover.border_color = Color("#e2bd5c")
+		var button_pressed := button_normal.duplicate() as StyleBoxFlat
+		button_pressed.bg_color = Color("#d2aa4a")
+		button_pressed.border_color = Color("#f4d77e")
+		button.add_theme_stylebox_override("normal", button_normal)
+		button.add_theme_stylebox_override("hover", button_hover)
+		button.add_theme_stylebox_override("pressed", button_pressed)
+		button.add_theme_stylebox_override("focus", button_hover)
 		button.pressed.connect(item["action"])
 		column.add_child(button)
 
