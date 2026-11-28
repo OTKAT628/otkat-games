@@ -19,6 +19,18 @@ func _run_smoke_test() -> void:
 	if game.player == null or game.hunter == null or game.mall == null:
 		_fail("Game did not create player, hunter and mall.")
 		return
+	if game.player.get_node_or_null("SurvivorFootsteps") == null or game.hunter.get_node_or_null("HunterHeavyFootsteps") == null:
+		_fail("Survivor or hunter footstep audio was not initialized.")
+		return
+	if game.get_node_or_null("GameHUD/ChatPanel") == null:
+		_fail("Lobby and in-game chat panel was not created.")
+		return
+	var chat_messages: Array[String] = []
+	game.friends_network.chat_message_received.connect(func(sender: String, message: String): chat_messages.append(sender + ":" + message))
+	game.friends_network.send_chat_message("Проверка чата")
+	if chat_messages.size() != 1 or chat_messages[0] != "Ты:Проверка чата":
+		_fail("Local chat message did not reach the chat signal.")
+		return
 	if CharacterCosmetics.get_skins().size() < 6:
 		_fail("The survivor outfit catalog is incomplete.")
 		return
