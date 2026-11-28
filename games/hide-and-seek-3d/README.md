@@ -29,3 +29,10 @@ This is one playable-slice target using procedural geometry and character art, n
 
 ## Validation
 The GitHub Actions workflow imports the project, runs gameplay assertions for menu initialization, weapon-skin finishes, scene startup, prop placement, round start, supply cache rewards and respawn, disguise/collision restoration, crouch, camera switching, weapon reload/damage, abilities, difficulty, hunter defeat, extraction win, gate reset and loss rewards, then launches the main scene headlessly. Do not treat the project as verified until the workflow completes successfully and the game is also checked on an actual Android device.
+
+
+## Map variants and survivor wardrobe
+
+The first playable mall layout now has three selectable atmosphere variants: abandoned mall, blackout with emergency lights, and neon night. The selection is saved locally. These are lighting/atmosphere variants of the same layout, not separate authored maps.
+
+The survivor wardrobe contains six original outfit palettes with visible accessories. Unlocks and the equipped outfit are stored in the local inventory save. The current character is still procedural low-poly geometry; final authored character models, animation sets and additional cosmetic slots are future work.
