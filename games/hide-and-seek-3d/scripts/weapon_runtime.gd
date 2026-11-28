@@ -25,6 +25,7 @@ var is_reloading := false
 var weapon_visual: Node3D
 var shooter: CollisionObject3D
 var reload_time_left := 0.0
+var weapon_visible := true
 
 func _process(delta: float) -> void:
 	cooldown_left = maxf(0.0, cooldown_left - delta)
@@ -50,8 +51,22 @@ func equip(world: String, weapon_id: String, skin_id: String = "") -> bool:
 	weapon_visual.name = "WeaponVisual"
 	add_child(weapon_visual)
 	weapon_visual.build(str(candidate.type), skin_id)
+	_apply_weapon_visibility(self, weapon_visible)
 	ammo_changed.emit(ammo_in_magazine, reserve_ammo)
 	return true
+
+func set_weapon_visible(active: bool) -> void:
+	weapon_visible = active
+	_apply_weapon_visibility(self, active)
+
+func is_weapon_visible() -> bool:
+	return weapon_visible
+
+func _apply_weapon_visibility(node: Node, active: bool) -> void:
+	for child in node.get_children():
+		if child is VisualInstance3D:
+			child.visible = active
+		_apply_weapon_visibility(child, active)
 
 func try_fire(origin: Vector3, direction: Vector3) -> bool:
 	if weapon_data.is_empty():
