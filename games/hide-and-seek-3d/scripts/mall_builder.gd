@@ -2,6 +2,7 @@ extends Node3D
 class_name AbandonedMallBuilder
 
 var disguise_points: Array[Vector3] = []
+var disguise_kinds: Array[int] = []
 var rng := RandomNumberGenerator.new()
 var exit_gate_visual: MeshInstance3D
 var exit_gate_body: StaticBody3D
@@ -281,6 +282,7 @@ func _build_props() -> void:
 			4:
 				_box("LostSuitcase", Vector3(0.85, 0.55, 0.48), pos + Vector3(0, 0.28, 0), colors[i % colors.size()])
 		disguise_points.append(pos + Vector3(0, 0.5, 0))
+		disguise_kinds.append(kind)
 
 func _build_overgrowth() -> void:
 	var mold_dark := _material(Color("#293d32"), 0.98)
