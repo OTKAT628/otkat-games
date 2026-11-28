@@ -322,6 +322,7 @@ func _run_smoke_test() -> void:
 			return
 		game.secret_parts.clear()
 		game.secret_module_ready = false
+		game.secret_module_picked_up = false
 		game.secret_door_open = false
 		game.secret_reward_claimed = false
 		for part in parts:
@@ -336,6 +337,19 @@ func _run_smoke_test() -> void:
 		game._try_interact_with_world_object()
 		if not game.secret_module_ready:
 			_fail("Trading the three parts at the vending machine did not create the power module.")
+			return
+		var module_node: Node3D
+		for item in game.mall.interactable_nodes:
+			if is_instance_valid(item) and str(item.get_meta("interaction_kind", "")) == "power_module":
+				module_node = item
+				break
+		if module_node == null:
+			_fail("The exchanged power module did not appear in the world.")
+			return
+		game.player.global_position = module_node.global_position
+		game._try_interact_with_world_object()
+		if not game.secret_module_picked_up:
+			_fail("The player could not pick up the power module.")
 			return
 		game.player.global_position = door.global_position
 		game._try_interact_with_world_object()
