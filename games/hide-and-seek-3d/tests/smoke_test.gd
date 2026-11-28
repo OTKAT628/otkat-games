@@ -36,6 +36,12 @@ func _run_smoke_test() -> void:
 	if game.weapon_runtime.ammo_in_magazine <= 0 or not game.inventory.owns_weapon("ap_scout"):
 		_fail("Starter weapon or ammunition was not initialized.")
 		return
+	var credits_before_cache := game.inventory.credits
+	game.player.global_position = game.loot_nodes[0].global_position
+	game.call("_toggle_disguise")
+	if game.inventory.credits != credits_before_cache + 20 or not game.achievements.has("first_cache"):
+		_fail("Supply cache did not award credits and achievement.")
+		return
 	game.weapon_runtime.ammo_in_magazine = 7
 	game.weapon_runtime.reload_weapon()
 	if not game.weapon_runtime.is_reloading:
