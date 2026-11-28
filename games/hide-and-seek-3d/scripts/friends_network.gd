@@ -88,7 +88,7 @@ func _on_peer_connected(peer_id: int) -> void:
 	for connected_id in multiplayer.get_peers():
 		peer_ids.append(connected_id)
 	_receive_roster(peer_ids)
-	rpc_id(peer_id, "_receive_roster", peer_ids)
+	rpc("_receive_roster", peer_ids)
 	room_members_changed.emit(peer_ids.size())
 
 func _on_peer_disconnected(peer_id: int) -> void:
@@ -147,6 +147,11 @@ func _apply_peer_state(peer_id: int, position: Vector3, yaw: float) -> void:
 	var avatar := _spawn_avatar(peer_id)
 	avatar.global_position = position
 	avatar.rotation.y = yaw
+
+@rpc("authority", "call_remote", "reliable")
+func _begin_round_on_clients() -> void:
+	if is_instance_valid(get_parent()):
+		get_parent().call("_start_round")
 
 @rpc("authority", "call_remote", "reliable")
 func _remove_remote_avatar(peer_id: int) -> void:
