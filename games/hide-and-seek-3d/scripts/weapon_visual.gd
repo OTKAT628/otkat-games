@@ -13,6 +13,15 @@ const SKIN_FINISHES := {
 	"neon": {"base":"#172b36","secondary":"#10151e","metal":"#47717d","roughness":0.3,"accent":"#39d5d0"},
 	"ember": {"base":"#48252a","secondary":"#21191d","metal":"#8d5145","roughness":0.52,"accent":"#f28b52"},
 	"bone": {"base":"#c1b69c","secondary":"#554d42","metal":"#8c806d","roughness":0.82,"accent":"#8a514b"},
+	"candy": {"base":"#a84f82","secondary":"#542b50","metal":"#e7a9cf","roughness":0.32,"accent":"#ffe28a"},
+	"rainbow": {"base":"#3f6b8d","secondary":"#3a285d","metal":"#e3b94e","roughness":0.28,"accent":"#65e0b3"},
+	"foam": {"base":"#8cc6bb","secondary":"#426b6a","metal":"#d5e8dc","roughness":0.82,"accent":"#f1a8b8"},
+	"bubble": {"base":"#286c7b","secondary":"#193849","metal":"#64c8dc","roughness":0.22,"accent":"#b3f5ef"},
+	"comic": {"base":"#d1a936","secondary":"#272a4b","metal":"#e9e2c6","roughness":0.62,"accent":"#e85a4f"},
+	"singularity": {"base":"#17152b","secondary":"#080b17","metal":"#6751a0","roughness":0.18,"accent":"#b08cff"},
+	"cobalt": {"base":"#1d3d72","secondary":"#18233b","metal":"#6c9dd2","roughness":0.26,"accent":"#70d9ee"},
+	"veil": {"base":"#46345e","secondary":"#211b31","metal":"#8870a8","roughness":0.34,"accent":"#d1a9f4"},
+	"eclipse": {"base":"#28243b","secondary":"#100f1a","metal":"#66557b","roughness":0.2,"accent":"#a58cce"},
 	"default": {"base":"#41494b","secondary":"#20272a","metal":"#687174","roughness":0.68,"accent":"#d1ad61"}
 }
 
@@ -45,6 +54,36 @@ func _finish_for_skin(skin_id: String) -> Dictionary:
 	for key in SKIN_FINISHES.keys():
 		if id.contains(key):
 			return SKIN_FINISHES[key]
+	if id.contains("candy"):
+		return SKIN_FINISHES["candy"]
+	if id.contains("rainbow"):
+		return SKIN_FINISHES["rainbow"]
+	if id.contains("foam"):
+		return SKIN_FINISHES["foam"]
+	if id.contains("bubble"):
+		return SKIN_FINISHES["bubble"]
+	if id.contains("comic"):
+		return SKIN_FINISHES["comic"]
+	if id.contains("redline") or id.contains("overload"):
+		return SKIN_FINISHES["ember"]
+	if id.contains("ash"):
+		return SKIN_FINISHES["obsidian"]
+	if id.contains("bunker"):
+		return SKIN_FINISHES["field"]
+	if id.contains("cobalt"):
+		return SKIN_FINISHES["cobalt"]
+	if id.contains("veil"):
+		return SKIN_FINISHES["veil"]
+	if id.contains("eclipse"):
+		return SKIN_FINISHES["eclipse"]
+	if id.contains("event"):
+		return SKIN_FINISHES["chrome"]
+	if id.contains("tape"):
+		return SKIN_FINISHES["urban"]
+	if id.contains("iron"):
+		return SKIN_FINISHES["graphite"]
+	if id.contains("crypt"):
+		return SKIN_FINISHES["bone"]
 	if id.contains("rust") or id.contains("wasteland"):
 		return {"base":"#70503d","secondary":"#302a27","metal":"#554e46","roughness":0.94,"accent":"#b18a57"}
 	if id.contains("gold") or id.contains("crown"):
