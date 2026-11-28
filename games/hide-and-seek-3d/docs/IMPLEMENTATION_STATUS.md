@@ -26,7 +26,7 @@
 - Six survivor outfits in a functional wardrobe: field, urban, neon, ember, void and gold; each changes the body/outfit palette and adds its own visible accessory. Ownership and equipped outfit are saved locally.
 - Interactive world props: vending machine, trash bin, flower planter, spilled coffee, fallen chair, table and broken glass; interactions trigger physical-looking changes, sounds and achievements.
 - Three map-specific collectible Easter eggs on the three mall atmosphere variants; collected eggs grant credits and persistent achievements.
-- Abandoned-mall repair secret: find three scattered relay parts, trade them at the vending machine for a power module, activate the sealed maintenance door, then collect the Golden OTKAT Emblem for 300 credits, 150 bonus profile points and a persistent achievement. Quest progress is saved locally.
+- Abandoned-mall repair secret: find three scattered relay parts, trade them at the vending machine for a visible power module, pick it up, activate the sealed maintenance door, then collect the Golden OTKAT Emblem for 300 credits, 150 bonus profile points and a persistent achievement. Quest progress is saved locally.
 - Dark-and-gold styling for the HUD and menu controls.
 - Headless gameplay smoke assertions for menu startup, distinct weapon finishes, survivor wardrobe palette/accessory application, local skin ownership/equip, three map atmosphere variants, prop placement, cache rewards/respawn, disguise, controls, combat, abilities, difficulty, achievements, Easter egg collection, environmental prop interactions and the full abandoned-mall repair quest in `tests/smoke_test.gd`.
 - Godot workflow is pull-request-only with concurrency cancellation to avoid duplicate push/PR runs.
