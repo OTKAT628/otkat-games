@@ -15,6 +15,7 @@ Open `project.godot` in Godot 4.7.2 and run the main scene.
 - A usable starter sidearm with ammo, reserve ammo, reload, mobile fire/reload buttons and a hunter health readout. The hunter can be defeated by landing enough hits.
 - Three survivor abilities: decoy lure, temporary freeze and temporary hunter slow.
 - Original modular low-poly survivor and masked hunter models assembled from procedural parts.
+- Easy/normal/hard difficulty presets with saved hunter speed, patrol speed, detection range and round duration.
 - Local profile persistence for wins, losses, selected weapon and four starter achievements; wins award 100 credits and losses award 25.
 - Credit-only armory for Apocalypse weapons and cosmetic weapon skins. No real-money purchases.
 - Headless gameplay assertions in `tests/smoke_test.gd`, invoked by the Godot 4.7.2 GitHub Actions workflow.
