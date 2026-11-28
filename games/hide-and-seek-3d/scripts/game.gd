@@ -85,6 +85,7 @@ var ability_use_count := 0
 var quiet_escape_ready := true
 var secret_parts: Array[String] = []
 var secret_module_ready := false
+var secret_module_picked_up := false
 var secret_door_open := false
 var secret_reward_claimed := false
 var ability_buttons: Array[Button] = []
@@ -172,6 +173,40 @@ func _restore_secret_quest_objects() -> void:
 		elif kind == "secret_reward" and secret_reward_claimed:
 			mall.interactable_nodes.erase(item)
 			item.queue_free()
+	if secret_module_ready and not secret_module_picked_up:
+		_spawn_secret_power_module()
+
+func _spawn_secret_power_module() -> void:
+	if not is_instance_valid(mall):
+		return
+	for item in mall.interactable_nodes:
+		if is_instance_valid(item) and str(item.get_meta("interaction_kind", "")) == "power_module":
+			return
+	var module := Node3D.new()
+	module.name = "RelayPowerModule"
+	module.position = Vector3(-21.6, 0.62, -8.0)
+	module.set_meta("interaction_kind", "power_module")
+	module.set_meta("interaction_title", "Энергетический модуль")
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.42, 0.28, 0.24)
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#58c9c4")
+	material.metallic = 0.55
+	material.roughness = 0.28
+	material.emission_enabled = true
+	material.emission = Color("#318e91")
+	material.emission_energy_multiplier = 0.8
+	visual.material_override = material
+	module.add_child(visual)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("#58c9c4")
+	glow.light_energy = 0.55
+	glow.omni_range = 2.0
+	module.add_child(glow)
+	mall.add_child(module)
+	mall.interactable_nodes.append(module)
 
 func _spawn_characters() -> void:
 	player = PlayerController.new()
@@ -314,12 +349,19 @@ func _try_interact_with_world_object() -> bool:
 			hud_status.text = "Найдена деталь: %s (%d/3)" % [title, secret_parts.size()]
 		_play_game_sound("interact")
 		return true
+	if kind == "power_module":
+		secret_module_picked_up = true
+		nearest.queue_free()
+		_save_profile_stats()
+		hud_status.text = "ЭНЕРГЕТИЧЕСКИЙ МОДУЛЬ ПОЛУЧЕН. Отнеси его к запертой технической двери."
+		_play_game_sound("ability")
+		return true
 	if kind == "secret_door":
 		if secret_door_open:
 			hud_status.text = "Техническая дверь уже открыта."
 			return true
-		if not secret_module_ready:
-			hud_status.text = "Дверь заперта. Сначала собери три детали и обменяй их у автомата."
+		if not secret_module_picked_up:
+			hud_status.text = "Дверь заперта. Обменяй три детали у автомата и забери энергетический модуль."
 			return true
 		secret_door_open = true
 		nearest.set_meta("door_open", true)
@@ -349,8 +391,10 @@ func _try_interact_with_world_object() -> bool:
 		"vending":
 			if selected_map_id == "mall_abandoned" and secret_parts.size() >= 3 and not secret_module_ready:
 				secret_module_ready = true
+				secret_module_picked_up = false
+				_spawn_secret_power_module()
 				_save_profile_stats()
-				hud_status.text = "Автомат обменял три детали на энергетический модуль. Найди техническую дверь!"
+				hud_status.text = "Автомат обменял три детали на энергетический модуль. Забери его и неси к технической двери!"
 				_unlock_achievement("relay_repaired")
 			else:
 				nearest.rotate_y(0.18)
@@ -972,6 +1016,7 @@ func _load_profile_stats() -> void:
 		for part_id in config.get_value("secret_quest", "parts", []):
 			secret_parts.append(str(part_id))
 		secret_module_ready = bool(config.get_value("secret_quest", "module_ready", false))
+		secret_module_picked_up = bool(config.get_value("secret_quest", "module_picked_up", false))
 		secret_door_open = bool(config.get_value("secret_quest", "door_open", false))
 		secret_reward_claimed = bool(config.get_value("secret_quest", "reward_claimed", false))
 		selected_weapon_id = str(config.get_value("loadout", "weapon", "ap_scout"))
@@ -1000,6 +1045,7 @@ func _save_profile_stats() -> void:
 	config.set_value("stats", "achievements", achievements)
 	config.set_value("secret_quest", "parts", secret_parts)
 	config.set_value("secret_quest", "module_ready", secret_module_ready)
+	config.set_value("secret_quest", "module_picked_up", secret_module_picked_up)
 	config.set_value("secret_quest", "door_open", secret_door_open)
 	config.set_value("secret_quest", "reward_claimed", secret_reward_claimed)
 	config.set_value("loadout", "weapon", selected_weapon_id)
