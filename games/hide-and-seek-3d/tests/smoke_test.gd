@@ -19,6 +19,11 @@ func _run_smoke_test() -> void:
 	if game.friends_network == null or not game.friends_network.has_method("host_room") or not game.friends_network.has_method("join_room"):
 		_fail("Friends room networking controls did not initialize.")
 		return
+	var room_result: int = game.friends_network.host_room(24561, "Smoke Test Room", "otkat-test")
+	if room_result != OK or not game.friends_network.room_host or game.friends_network.room_name != "Smoke Test Room":
+		_fail("Friends room could not be created with its room name and password.")
+		return
+	game.friends_network.leave_room(false)
 	if not is_instance_valid(game.screen_layer):
 		_fail("Main menu did not initialize.")
 		return
