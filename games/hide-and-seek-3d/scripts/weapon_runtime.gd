@@ -44,6 +44,8 @@ func equip(world: String, weapon_id: String, skin_id: String = "") -> bool:
 	var magazine_size := int(MAGAZINE_SIZES.get(str(candidate.type), 8))
 	ammo_in_magazine = magazine_size
 	reserve_ammo = magazine_size * 4
+	cooldown_left = 0.0
+	reload_time_left = 0.0
 	is_reloading = false
 	if is_instance_valid(weapon_visual):
 		weapon_visual.queue_free()
