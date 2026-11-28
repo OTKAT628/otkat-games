@@ -17,6 +17,7 @@ var patrol_index := 0
 var search_position := Vector3.ZERO
 var search_time := 0.0
 var avoid_direction := 1.0
+var avoid_timer := 0.0
 var frozen_time := 0.0
 var bagged_time := 0.0
 var lure_time := 0.0
@@ -201,6 +202,7 @@ func _patrol(delta: float) -> void:
 	_move_toward(point, patrol_speed, delta)
 
 func _move_toward(point: Vector3, speed: float, delta: float) -> void:
+	avoid_timer = maxf(0.0, avoid_timer - delta)
 	var flat := point - global_position
 	flat.y = 0.0
 	if flat.length() < 0.12:
@@ -213,8 +215,10 @@ func _move_toward(point: Vector3, speed: float, delta: float) -> void:
 		query.exclude = [get_rid()]
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
 		if not hit.is_empty():
-			direction = (direction + Vector3(direction.z, 0, -direction.x) * avoid_direction * 0.9).normalized()
-			avoid_direction *= -1.0
+			if avoid_timer <= 0.0:
+				avoid_direction *= -1.0
+				avoid_timer = 0.85
+			direction = (direction + Vector3(direction.z, 0, -direction.x) * avoid_direction * 1.15).normalized()
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
 		look_at(global_position + direction, Vector3.UP)
