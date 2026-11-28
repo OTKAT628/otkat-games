@@ -146,8 +146,8 @@ func _build_exit_gate() -> void:
 		bar_mesh.size = Vector3(7.65, 0.09, 0.28)
 		bar.mesh = bar_mesh
 		bar.material_override = warning_material
-		bar.position = Vector3(0, y, -23.39)
-		add_child(bar)
+		bar.position = Vector3(0, y - 3.12, 0.16)
+		exit_gate_visual.add_child(bar)
 	exit_gate_body = StaticBody3D.new()
 	exit_gate_body.name = "ExtractionGateCollision"
 	exit_gate_body.position = exit_gate_visual.position
