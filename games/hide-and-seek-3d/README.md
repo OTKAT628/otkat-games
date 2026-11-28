@@ -10,8 +10,9 @@ Open `project.godot` in Godot 4.7.2 and run the main scene.
 - Keyboard/mouse and Android touch controls.
 - Walk, sprint, crouch, stamina and noise-based hunter investigation.
 - Easy/normal/hard difficulty presets with saved hunter speed, patrol speed, detection range and round duration.
-- Twelve-second preparation followed by a 120/150/180-second hunt depending on difficulty.
+- Twelve-second preparation, then a 120/150/180-second hunt depending on difficulty, followed by a 45-second escape phase through the opened north gate.
 - Thirty procedurally placed disguise props across five forms: shopping cart, barrel, shop display, planter and suitcase. Placement avoids the atrium kiosk, escalator, pillars and other disguise props. Player collision and weapon view are hidden while disguised and restored when leaving.
+- A real north exit gate with a collision-backed closed state, an extraction walkway and an Area3D escape zone; the gate opens after the hunt and the player must reach it within 45 seconds.
 - Three collectible supply caches award 20 in-game credits each and respawn for every new round.
 - Hunter patrol, line-of-sight chase, hearing, investigation, timed obstacle avoidance, close-range capture, health and defeat.
 - Original modular low-poly survivor and masked hunter models.
@@ -26,4 +27,4 @@ Open `project.godot` in Godot 4.7.2 and run the main scene.
 This is one local single-player map using procedural geometry and character art, not the complete commercial game. Online multiplayer, room codes/Quick Join, the other five worlds and 72 finished maps, authored production art/animations, full survivor/hunter roster, full character cosmetics, expanded achievements, cloud progression and OTKAT ID sync are not complete.
 
 ## Validation
-The GitHub Actions workflow imports the project, runs gameplay assertions for menu initialization, weapon-skin finishes, scene startup, prop placement, round start, supply cache rewards and respawn, disguise/collision restoration, crouch, camera switching, weapon reload/damage, abilities, difficulty, victory and loss rewards, then launches the main scene headlessly. Do not treat the project as verified until the workflow completes successfully and the game is also checked on an actual Android device.
+The GitHub Actions workflow imports the project, runs gameplay assertions for menu initialization, weapon-skin finishes, scene startup, prop placement, round start, supply cache rewards and respawn, disguise/collision restoration, crouch, camera switching, weapon reload/damage, abilities, difficulty, hunter defeat, extraction win, gate reset and loss rewards, then launches the main scene headlessly. Do not treat the project as verified until the workflow completes successfully and the game is also checked on an actual Android device.
