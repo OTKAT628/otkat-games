@@ -33,6 +33,9 @@ func _run_smoke_test() -> void:
 	game.call("_toggle_disguise")
 	if not game.player.disguised or game.player.collision_layer != 0 or game.player.weapon_mount.visible:
 		_fail("Disguise did not hide the player, weapon and player collision.")
+	if not game.achievements.has("first_hide"):
+		_fail("First-hide achievement was not unlocked.")
+		return
 		return
 	game.call("_leave_disguise")
 	if game.player.disguised or game.player.collision_layer == 0 or not game.player.weapon_mount.visible:
@@ -75,9 +78,15 @@ func _run_smoke_test() -> void:
 	if game.get_node_or_null("DecoyEcho") == null:
 		_fail("Decoy ability did not create a visible decoy.")
 		return
+	if not game.achievements.has("first_ability"):
+		_fail("Ability achievement was not unlocked.")
+		return
 
 	var previous_wins := game.total_wins
-	game.call("_finish", true)
+	game.hunter.take_damage(game.hunter.health)
+	if not game.finished or not game.achievements.has("hunter_slayer") or not game.achievements.has("first_win"):
+		_fail("Hunter defeat did not unlock achievements and finish the match.")
+		return
 	if game.total_wins != previous_wins + 1 or game.inventory.credits < 100:
 		_fail("Victory reward and profile progression were not saved.")
 		return
