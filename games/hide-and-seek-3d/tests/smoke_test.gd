@@ -135,6 +135,19 @@ func _run_smoke_test() -> void:
 		_fail("Victory reward and profile progression were not saved.")
 		return
 
+	var wins_before_escape := game.total_wins
+	game.call("_start_round")
+	await process_frame
+	if not game.mall.exit_gate_visual.visible:
+		_fail("The exit gate did not close when a new round began.")
+		return
+	game.round_phase = "escape"
+	game.mall.open_exit()
+	game.call("_on_extraction_body_entered", game.player)
+	if not game.finished or game.total_wins != wins_before_escape + 1:
+		_fail("Reaching the open extraction zone did not complete the round.")
+		return
+
 	var previous_losses := game.total_losses
 	var credits_before_loss := game.inventory.credits
 	game.call("_start_round")
