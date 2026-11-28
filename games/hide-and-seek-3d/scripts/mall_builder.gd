@@ -16,6 +16,7 @@ func build(map_id: String = "mall_abandoned") -> void:
 	_build_atrium()
 	_build_shops()
 	_build_debris()
+	_build_environment_clutter(map_id)
 	_build_props()
 	_build_interactables(map_id)
 	_build_overgrowth()
@@ -341,6 +342,10 @@ func _build_interactables(map_id: String) -> void:
 	lid.position.y = 0.47
 	trash.add_child(lid)
 	var planter := _create_interactable("LooseFlowerPlanter", "planter", "Цветочный горшок", Vector3(-14.0, 0.42, -13.0), Color("#765847"), Vector3(0.92, 0.84, 0.92))
+	_create_interactable("SpilledCoffeeCup", "coffee", "Пролитый кофе", Vector3(-10.5, 0.08, 5.5), Color("#33241c"), Vector3(0.82, 0.08, 0.72))
+	_create_interactable("FallenChair", "chair", "Опрокинутый стул", Vector3(13.2, 0.38, 7.3), Color("#5a5550"), Vector3(0.72, 0.76, 0.72))
+	_create_interactable("LooseTable", "table", "Шаткий стол", Vector3(11.0, 0.42, 8.0), Color("#55483a"), Vector3(1.6, 0.84, 1.1))
+	_create_interactable("BrokenGlass", "glass", "Осколки стекла", Vector3(22.0, 0.08, -2.0), Color("#91a9a5"), Vector3(0.65, 0.08, 0.55))
 	var planter_visual := planter.get_node("Visual") as MeshInstance3D
 	var planter_mesh := CylinderMesh.new()
 	planter_mesh.top_radius = 0.39
@@ -380,6 +385,89 @@ func _build_interactables(map_id: String) -> void:
 	glow.light_energy = 0.22
 	glow.omni_range = 1.2
 	easter_egg_node.add_child(glow)
+	if map_id == "mall_abandoned":
+		_build_repair_quest()
+
+func _build_environment_clutter(map_id: String) -> void:
+	var coffee := _material(Color("#241b17"), 0.96)
+	var coffee_edge := _material(Color("#45352a"), 0.94)
+	var wood := _material(Color("#55483a"), 0.92)
+	var fabric := _material(Color("#5a5550"), 0.95)
+	var glass := _material(Color("#91a9a5"), 0.22, 0.28)
+	# Damage is concentrated in a few believable pockets, leaving cleaner routes.
+	for spill in [
+		[Vector3(-10.5, 0.025, 5.5), Vector3(1.25, 0.025, 0.82)],
+		[Vector3(14.5, 0.025, -12.0), Vector3(0.82, 0.025, 1.1)],
+		[Vector3(3.0, 0.025, 18.0), Vector3(1.5, 0.025, 0.55)]
+	]:
+		var puddle := _box("DriedCoffeeSpill", spill[1], spill[0], coffee, false)
+		puddle.rotation.y = rng.randf_range(-0.7, 0.7)
+		var rim := _box("CoffeeStainEdge", spill[1] * Vector3(1.12, 0.5, 1.12), spill[0] + Vector3(0.0, -0.004, 0.0), coffee_edge, false)
+		rim.rotation = puddle.rotation
+	# A toppled table and chairs create a small disturbed food-court zone.
+	var table := _box("OverturnedFoodCourtTable", Vector3(1.9, 0.14, 1.25), Vector3(11.0, 0.78, 8.0), wood, false)
+	table.rotation.z = 1.18
+	table.rotation.x = -0.16
+	for leg_offset in [Vector3(-0.72, -0.4, -0.42), Vector3(0.72, -0.4, -0.42), Vector3(-0.72, -0.4, 0.42), Vector3(0.72, -0.4, 0.42)]:
+		var leg := _box("TableLeg", Vector3(0.1, 0.82, 0.1), Vector3(11.0, 0.78, 8.0) + leg_offset, wood, false)
+		leg.rotation.z = 1.18
+	var chair := _box("FallenFoodCourtChair", Vector3(0.72, 0.12, 0.72), Vector3(13.2, 0.4, 7.3), fabric, false)
+	chair.rotation.z = -1.3
+	chair.rotation.x = 0.2
+	var chair_back := _box("FallenChairBack", Vector3(0.72, 0.85, 0.12), Vector3(13.55, 0.65, 7.3), fabric, false)
+	chair_back.rotation.z = -1.3
+	# Cracked shopfront glass and scattered fragments.
+	for shard in range(12):
+		var pos := Vector3(22.0 + rng.randf_range(-2.2, 2.2), 0.035, -2.0 + rng.randf_range(-1.6, 1.6))
+		var piece := _box("BrokenGlassShard", Vector3(rng.randf_range(0.12, 0.42), 0.025, rng.randf_range(0.08, 0.28)), pos, glass, false)
+		piece.rotation.y = rng.randf_range(-PI, PI)
+	# Smaller map-specific debris dressing.
+	var debris_count := 8 if map_id == "mall_abandoned" else 4
+	for idx in range(debris_count):
+		var pos := Vector3(rng.randf_range(-24.0, 24.0), 0.04, rng.randf_range(-18.0, 18.0))
+		var scrap := _box("ScatteredShopDebris", Vector3(0.18, 0.08, 0.34), pos, wood if idx % 2 == 0 else fabric, false)
+		scrap.rotation.y = rng.randf_range(-PI, PI)
+
+func _build_repair_quest() -> void:
+	var part_data := [
+		["relay_coil", "Катушка старого реле", Vector3(-4.5, 0.34, -17.0), Color("#b68b49")],
+		["relay_fuse", "Перегоревший предохранитель", Vector3(8.5, 0.34, 15.0), Color("#7d9c9b")],
+		["relay_handle", "Ручка аварийного привода", Vector3(18.5, 0.34, -5.0), Color("#8d765b")]
+	]
+	for entry in part_data:
+		var part := _create_interactable("RelayPart_" + str(entry[0]), "relay_part", str(entry[1]), entry[2], entry[3], Vector3(0.42, 0.28, 0.42))
+		part.set_meta("part_id", str(entry[0]))
+		var visual := part.get_node("Visual") as MeshInstance3D
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.18
+		mesh.bottom_radius = 0.18
+		mesh.height = 0.34
+		visual.mesh = mesh
+		visual.rotation.z = 0.65
+	# A sealed maintenance room is built into the east service corridor.
+	_box("SecretRoomFloor", Vector3(5.4, 0.12, 6.4), Vector3(27.5, 0.06, -7.0), _material(Color("#353a3a")), false)
+	_box("SecretRoomBackWall", Vector3(0.18, 3.2, 6.4), Vector3(30.2, 1.6, -7.0), _material(Color("#343b3c")), false)
+	_box("SecretRoomNorthWall", Vector3(5.4, 3.2, 0.18), Vector3(27.5, 1.6, -10.2), _material(Color("#343b3c")), false)
+	_box("SecretRoomSouthWall", Vector3(5.4, 3.2, 0.18), Vector3(27.5, 1.6, -3.8), _material(Color("#343b3c")), false)
+	var door := _create_interactable("SealedMaintenanceDoor", "secret_door", "Запертая техническая дверь", Vector3(24.8, 1.3, -7.0), Color("#6a3730"), Vector3(0.24, 2.6, 2.1))
+	door.set_meta("door_open", false)
+	var panel := MeshInstance3D.new()
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(0.06, 0.55, 0.36)
+	panel.mesh = panel_mesh
+	panel.material_override = _material(Color("#b64b3f"), 0.35, 0.2)
+	panel.position = Vector3(-0.17, 0.25, -0.65)
+	door.add_child(panel)
+	var reward := _create_interactable("HiddenOTKATRelic", "secret_reward", "Золотая эмблема OTKAT", Vector3(28.0, 0.55, -7.0), Color("#e8c34f"), Vector3(0.58, 0.58, 0.58))
+	var reward_mesh := SphereMesh.new()
+	reward_mesh.radius = 0.32
+	reward_mesh.height = 0.62
+	(reward.get_node("Visual") as MeshInstance3D).mesh = reward_mesh
+	var reward_light := OmniLight3D.new()
+	reward_light.light_color = Color("#f4ca58")
+	reward_light.light_energy = 0.75
+	reward_light.omni_range = 3.5
+	reward.add_child(reward_light)
 
 func _build_overgrowth() -> void:
 	var mold_dark := _material(Color("#293d32"), 0.98)
