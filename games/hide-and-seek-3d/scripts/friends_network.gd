@@ -1,0 +1,198 @@
+extends Node3D
+class_name OtkatFriendsNetwork
+
+signal connection_status_changed(message: String, connected: bool)
+signal room_members_changed(count: int)
+
+const DEFAULT_PORT := 24560
+const MAX_PLAYERS := 12
+const SEND_INTERVAL := 0.06
+
+var send_timer := 0.0
+var remote_avatars: Dictionary = {}
+var connection_active := false
+var room_host := false
+
+func _ready() -> void:
+	set_process(true)
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected_to_server)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
+
+func host_room(port: int = DEFAULT_PORT) -> Error:
+	leave_room(false)
+	var peer := ENetMultiplayerPeer.new()
+	var result := peer.create_server(port, MAX_PLAYERS - 1)
+	if result != OK:
+		connection_status_changed.emit("Не удалось открыть комнату. Проверь порт и разрешения сети.", false)
+		return result
+	multiplayer.multiplayer_peer = peer
+	connection_active = true
+	room_host = true
+	connection_status_changed.emit("Комната создана. Передай друзьям свой внешний IP и порт %d. Для игры через интернет может понадобиться проброс UDP-порта на роутере." % port, true)
+	room_members_changed.emit(1)
+	return OK
+
+func join_room(address: String, port: int = DEFAULT_PORT) -> Error:
+	leave_room(false)
+	var clean_address := address.strip_edges()
+	if clean_address.is_empty():
+		connection_status_changed.emit("Введи IP-адрес компьютера или телефона создателя комнаты.", false)
+		return ERR_INVALID_PARAMETER
+	var peer := ENetMultiplayerPeer.new()
+	var result := peer.create_client(clean_address, port)
+	if result != OK:
+		connection_status_changed.emit("Не удалось начать подключение. Проверь IP и порт.", false)
+		return result
+	multiplayer.multiplayer_peer = peer
+	room_host = false
+	connection_status_changed.emit("Подключаемся к комнате…", false)
+	return OK
+
+func leave_room(announce: bool = true) -> void:
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	for peer_id in remote_avatars.keys():
+		_remove_avatar(int(peer_id))
+	connection_active = false
+	room_host = false
+	room_members_changed.emit(0)
+	if announce:
+		connection_status_changed.emit("Ты вышел из комнаты.", false)
+
+func _process(delta: float) -> void:
+	if not connection_active or not is_instance_valid(get_parent()):
+		return
+	var game = get_parent()
+	if not is_instance_valid(game.player) or not game.round_active:
+		return
+	send_timer -= delta
+	if send_timer > 0.0:
+		return
+	send_timer = SEND_INTERVAL
+	var position: Vector3 = game.player.global_position
+	var yaw: float = game.player.rotation.y
+	if room_host:
+		_apply_peer_state(1, position, yaw)
+		rpc("_apply_peer_state", 1, position, yaw)
+	else:
+		rpc_id(1, "_submit_peer_state", position, yaw)
+
+func _on_peer_connected(peer_id: int) -> void:
+	if not room_host:
+		return
+	var peer_ids: Array = [1]
+	for connected_id in multiplayer.get_peers():
+		peer_ids.append(connected_id)
+	_receive_roster(peer_ids)
+	rpc_id(peer_id, "_receive_roster", peer_ids)
+	room_members_changed.emit(peer_ids.size())
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	_remove_avatar(peer_id)
+	if room_host:
+		rpc("_remove_remote_avatar", peer_id)
+	room_members_changed.emit(multiplayer.get_peers().size() + (1 if room_host else 0))
+
+func _on_connected_to_server() -> void:
+	connection_active = true
+	connection_status_changed.emit("Подключено к комнате. Ожидаем список игроков…", true)
+	rpc_id(1, "_request_roster")
+
+func _on_connection_failed() -> void:
+	leave_room(false)
+	connection_status_changed.emit("Не удалось подключиться. Проверь IP, порт и доступность хоста.", false)
+
+func _on_server_disconnected() -> void:
+	leave_room(false)
+	connection_status_changed.emit("Соединение с комнатой потеряно.", false)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_roster() -> void:
+	if not room_host:
+		return
+	var peer_ids: Array = [1]
+	for connected_id in multiplayer.get_peers():
+		peer_ids.append(connected_id)
+	var sender := multiplayer.get_remote_sender_id()
+	rpc_id(sender, "_receive_roster", peer_ids)
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_roster(peer_ids: Array) -> void:
+	for peer_id in peer_ids:
+		var id := int(peer_id)
+		if id != multiplayer.get_unique_id():
+			_spawn_avatar(id)
+	connection_active = true
+	connection_status_changed.emit("В комнате %d из %d игроков. Раунд можно начинать." % [peer_ids.size(), MAX_PLAYERS], true)
+	room_members_changed.emit(peer_ids.size())
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _submit_peer_state(position: Vector3, yaw: float) -> void:
+	if not room_host:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender <= 1:
+		return
+	_apply_peer_state(sender, position, yaw)
+	rpc("_apply_peer_state", sender, position, yaw)
+
+@rpc("authority", "call_remote", "unreliable")
+func _apply_peer_state(peer_id: int, position: Vector3, yaw: float) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		return
+	var avatar := _spawn_avatar(peer_id)
+	avatar.global_position = position
+	avatar.rotation.y = yaw
+
+@rpc("authority", "call_remote", "reliable")
+func _remove_remote_avatar(peer_id: int) -> void:
+	_remove_avatar(peer_id)
+
+func _spawn_avatar(peer_id: int) -> Node3D:
+	if remote_avatars.has(peer_id) and is_instance_valid(remote_avatars[peer_id]):
+		return remote_avatars[peer_id]
+	var avatar := Node3D.new()
+	avatar.name = "Friend_%d" % peer_id
+	var body := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.34
+	capsule.height = 1.7
+	body.mesh = capsule
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#58a6a0") if peer_id % 2 == 0 else Color("#8d78bd")
+	material.roughness = 0.78
+	body.material_override = material
+	body.position.y = 0.86
+	avatar.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.23
+	head_mesh.height = 0.46
+	head.mesh = head_mesh
+	var head_material := StandardMaterial3D.new()
+	head_material.albedo_color = Color("#d4b28b")
+	head.material_override = head_material
+	head.position.y = 1.83
+	avatar.add_child(head)
+	var name_tag := Label3D.new()
+	name_tag.text = "ИГРОК %d" % peer_id
+	name_tag.position.y = 2.25
+	name_tag.font_size = 30
+	name_tag.pixel_size = 0.008
+	name_tag.modulate = Color("#f3d16b")
+	avatar.add_child(name_tag)
+	add_child(avatar)
+	remote_avatars[peer_id] = avatar
+	return avatar
+
+func _remove_avatar(peer_id: int) -> void:
+	if not remote_avatars.has(peer_id):
+		return
+	var avatar = remote_avatars[peer_id]
+	if is_instance_valid(avatar):
+		avatar.queue_free()
+	remote_avatars.erase(peer_id)
