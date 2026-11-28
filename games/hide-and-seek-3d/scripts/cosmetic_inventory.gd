@@ -10,6 +10,7 @@ var equipped_skins: Dictionary = {}
 var owned_character_skins: Array[String] = []
 var equipped_character_skin: String = "survivor_default"
 var owned_signal_effects: Array[String] = ["basic_whistle"]
+var owned_maps: Array[String] = ["mall_abandoned"]
 var equipped_signal_effect: String = "basic_whistle"
 var credits: int = 0
 
@@ -57,6 +58,14 @@ func equip_character_skin(skin_id: String) -> bool:
 	save_inventory()
 	return true
 
+func owns_map(map_id: String) -> bool:
+	return owned_maps.has(map_id)
+
+func unlock_map(map_id: String) -> void:
+	if not owns_map(map_id):
+		owned_maps.append(map_id)
+		save_inventory()
+
 func owns_signal_effect(effect_id: String) -> bool:
 	return owned_signal_effects.has(effect_id)
 
@@ -85,7 +94,7 @@ func spend_credits(amount: int) -> bool:
 
 func save_inventory() -> void:
 	var payload := {
-		"version": 3,
+		"version": 4,
 		"credits": credits,
 		"owned_weapons": owned_weapons,
 		"owned_skins": owned_skins,
@@ -93,7 +102,8 @@ func save_inventory() -> void:
 		"owned_character_skins": owned_character_skins,
 		"equipped_character_skin": equipped_character_skin,
 		"owned_signal_effects": owned_signal_effects,
-		"equipped_signal_effect": equipped_signal_effect
+		"equipped_signal_effect": equipped_signal_effect,
+		"owned_maps": owned_maps
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -123,6 +133,11 @@ func load_inventory() -> void:
 	owned_signal_effects.clear()
 	for effect_id in parsed.get("owned_signal_effects", ["basic_whistle"]):
 		owned_signal_effects.append(str(effect_id))
+	owned_maps.clear()
+	for map_id in parsed.get("owned_maps", ["mall_abandoned"]):
+		owned_maps.append(str(map_id))
+	if not owned_maps.has("mall_abandoned"):
+		owned_maps.append("mall_abandoned")
 	if not owned_signal_effects.has("basic_whistle"):
 		owned_signal_effects.append("basic_whistle")
 	equipped_signal_effect = str(parsed.get("equipped_signal_effect", "basic_whistle"))
