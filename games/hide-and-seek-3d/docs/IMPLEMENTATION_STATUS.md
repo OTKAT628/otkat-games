@@ -7,7 +7,7 @@
 - Renderer: Compatibility, intended for Android and desktop.
 
 ## Implemented in the current source branch
-- Procedural abandoned shopping mall with atrium, closed shop fronts, columns, debris, damaged fixtures, mold, hanging vines, broken glass and fog.
+- Procedural abandoned shopping mall with atrium, closed shop fronts, columns, scattered rubble, dried coffee spills, an overturned food-court table, fallen chair, broken glass, damaged fixtures, mold, hanging vines and fog. Clutter is concentrated in selected areas rather than covering the whole map.
 - Three selectable playable atmosphere variants on the first mall layout: base abandoned mall, blackout/emergency-light variant and neon-night variant; selected variant is saved locally.
 - First-person survivor movement with keyboard/mouse and two-zone touchscreen look/move.
 - Walk, sprint, crouch and stamina; sprinting creates noise events that the hunter investigates.
@@ -21,11 +21,14 @@
 - Usable Apocalypse starter sidearm with firing, ammo, reserve, reload, mobile controls, raycast hits and hunter damage.
 - Three active survivor abilities: decoy, freeze and bag/slow, with cooldown handling.
 - Easy/normal/hard difficulty presets saved locally; hunter speed, patrol speed, detection range and round duration change with difficulty.
-- Local profile save for wins, losses, selected weapon and five starter achievements: first cache, first hide, first ability, first win and hunter slayer. Win/loss credit rewards.
+- Local profile save for wins, losses, selected weapon, 29 current achievement IDs and secret repair-quest progress. Achievements cover hiding, combat, abilities, caches, escapes, object interactions, map Easter eggs and the hidden-room reward. Win/loss credit rewards.
 - Credit-only Apocalypse armory with weapon unlocks and cosmetic weapon skins; 12 additional skin IDs resolve to distinct material palettes. No real-money store.
 - Six survivor outfits in a functional wardrobe: field, urban, neon, ember, void and gold; each changes the body/outfit palette and adds its own visible accessory. Ownership and equipped outfit are saved locally.
+- Interactive world props: vending machine, trash bin, flower planter, spilled coffee, fallen chair, table and broken glass; interactions trigger physical-looking changes, sounds and achievements.
+- Three map-specific collectible Easter eggs on the three mall atmosphere variants; collected eggs grant credits and persistent achievements.
+- Abandoned-mall repair secret: find three scattered relay parts, trade them at the vending machine for a power module, activate the sealed maintenance door, then collect the Golden OTKAT Emblem for 300 credits, 150 bonus profile points and a persistent achievement. Quest progress is saved locally.
 - Dark-and-gold styling for the HUD and menu controls.
-- Headless gameplay smoke assertions for menu startup, distinct weapon finishes, survivor wardrobe palette/accessory application, local skin ownership/equip, three map atmosphere variants, prop placement, cache rewards/respawn, disguise, controls, combat, abilities, difficulty, achievements, hunter defeat, extraction victory, gate reset and win/loss progression in `tests/smoke_test.gd`.
+- Headless gameplay smoke assertions for menu startup, distinct weapon finishes, survivor wardrobe palette/accessory application, local skin ownership/equip, three map atmosphere variants, prop placement, cache rewards/respawn, disguise, controls, combat, abilities, difficulty, achievements, Easter egg collection, environmental prop interactions and the full abandoned-mall repair quest in `tests/smoke_test.gd`.
 - Godot workflow is pull-request-only with concurrency cancellation to avoid duplicate push/PR runs.
 - GitHub Actions workflow imports the project, runs gameplay smoke tests and launches the main scene headlessly.
 
@@ -37,7 +40,8 @@ The assistant environment does not have Godot installed, so no local Godot parse
 - Six finished worlds and the 72-map target. Current three selectable mall entries are atmosphere variants of one layout, not three separate authored maps.
 - Final authored survivor/hunter models, animation sets, optimized production props and final materials.
 - Full roster of weapons across all worlds, weapon animations, hit effects and finished combat balancing.
-- Expanded character cosmetic categories (separate headwear/masks/weapon charms/emotes), expanded achievement set, cloud progression, persistent online inventory and OTKAT ID integration. The current six outfits are a local prototype wardrobe.
+- Expanded character cosmetic categories (separate headwear/masks/weapon charms/emotes), further achievement balancing, cloud progression, persistent online inventory and OTKAT ID integration. The current six outfits are a local prototype wardrobe.
+- More distinct interactive props, unique secret quest chains on additional independently authored maps, and full physics-based object reactions. The current repair quest is a single-player local prototype on the abandoned mall layout.
 
 ## Next gates
 1. Get the Godot 4.7.2 import and gameplay smoke tests passing; fix every parser/runtime error.
