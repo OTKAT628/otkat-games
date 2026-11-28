@@ -11,7 +11,8 @@
 - First-person survivor movement with keyboard/mouse and two-zone touchscreen look/move.
 - Walk, sprint, crouch and stamina; sprinting creates noise events that the hunter investigates.
 - First- and third-person camera switching with camera collision handling.
-- Start menu, controls, settings, profile, armory, exit, preparation phase, timed hunt, pause/resume, result screen and replay.
+- Start menu, controls, settings, profile, armory, exit, preparation phase, timed hunt, 45-second escape phase, pause/resume, result screen and replay.
+- North wall opening, closed collision-backed gate, exit walkway and extraction Area3D; the gate opens after the hunt and the survivor must reach the zone to win.
 - Thirty disguise props across five forms with placement rejection around pillars, kiosk, escalator, shop partitions and other props. Collision and first-person weapon view are disabled while hidden and restored when leaving disguise.
 - Three collectible supply caches award 20 local credits each, respawn on every new round, and the first cache unlocks a persistent achievement.
 - Original modular low-poly survivor and masked hunter visuals.
@@ -22,7 +23,7 @@
 - Local profile save for wins, losses, selected weapon and five starter achievements: first cache, first hide, first ability, first win and hunter slayer. Win/loss credit rewards.
 - Credit-only Apocalypse armory with weapon unlocks and cosmetic weapon skins; 12 additional skin IDs now resolve to distinct material palettes. No real-money store.
 - Dark-and-gold styling for the HUD and menu controls.
-- Headless gameplay smoke assertions for menu startup, distinct skin finishes, prop placement, cache rewards/respawn, disguise, controls, combat, abilities, difficulty, achievements and win/loss progression in `tests/smoke_test.gd`.
+- Headless gameplay smoke assertions for menu startup, distinct skin finishes, prop placement, cache rewards/respawn, disguise, controls, combat, abilities, difficulty, achievements, hunter defeat, extraction victory, gate reset and win/loss progression in `tests/smoke_test.gd`.
 - Godot workflow is pull-request-only with concurrency cancellation to avoid duplicate push/PR runs.
 - GitHub Actions workflow imports the project, runs gameplay smoke tests and launches the main scene headlessly.
 
