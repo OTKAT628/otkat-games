@@ -382,7 +382,7 @@ func _show_friends_menu() -> void:
 	friends_port_input = LineEdit.new()
 	friends_port_input.text = str(FriendsNetwork.DEFAULT_PORT)
 	friends_port_input.custom_minimum_size.y = 42
-	friends_port_input.input_type = LineEdit.INPUT_TYPE_NUMBER
+	friends_port_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 	column.add_child(friends_port_input)
 	friends_status_label = Label.new()
 	friends_status_label.text = "Не подключено. Интернет-релей и автоматические коды приглашения пока не подключены."
