@@ -251,7 +251,7 @@ func toggle_camera_mode() -> void:
 	if is_instance_valid(camera_mode_button):
 		camera_mode_button.text = "КАМЕРА: 3-Е ЛИЦО" if third_person else "КАМЕРА: 1-Е ЛИЦО"
 	if is_instance_valid(weapon_mount):
-		weapon_mount.visible = not third_person
+		weapon_mount.call("set_weapon_visible", not third_person and not disguised)
 	if not third_person:
 		camera.position = Vector3.ZERO
 		camera.rotation = Vector3.ZERO
@@ -360,7 +360,7 @@ func set_disguised(active: bool, anchor: Vector3 = Vector3.ZERO) -> void:
 	if body_visual:
 		body_visual.visible = not active
 	if is_instance_valid(weapon_mount):
-		weapon_mount.visible = not active and not third_person
+		weapon_mount.call("set_weapon_visible", not active and not third_person)
 	disguise_changed.emit(active)
 
 func get_camera_direction() -> Vector3:
