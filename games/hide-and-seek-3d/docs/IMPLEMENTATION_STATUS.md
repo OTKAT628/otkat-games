@@ -8,6 +8,7 @@
 
 ## Implemented in the current source branch
 - Procedural abandoned shopping mall with atrium, closed shop fronts, columns, debris, damaged fixtures, mold, hanging vines, broken glass and fog.
+- Three selectable playable atmosphere variants on the first mall layout: base abandoned mall, blackout/emergency-light variant and neon-night variant; selected variant is saved locally.
 - First-person survivor movement with keyboard/mouse and two-zone touchscreen look/move.
 - Walk, sprint, crouch and stamina; sprinting creates noise events that the hunter investigates.
 - First- and third-person camera switching with camera collision handling.
@@ -21,9 +22,10 @@
 - Three active survivor abilities: decoy, freeze and bag/slow, with cooldown handling.
 - Easy/normal/hard difficulty presets saved locally; hunter speed, patrol speed, detection range and round duration change with difficulty.
 - Local profile save for wins, losses, selected weapon and five starter achievements: first cache, first hide, first ability, first win and hunter slayer. Win/loss credit rewards.
-- Credit-only Apocalypse armory with weapon unlocks and cosmetic weapon skins; 12 additional skin IDs now resolve to distinct material palettes. No real-money store.
+- Credit-only Apocalypse armory with weapon unlocks and cosmetic weapon skins; 12 additional skin IDs resolve to distinct material palettes. No real-money store.
+- Six survivor outfits in a functional wardrobe: field, urban, neon, ember, void and gold; each changes the body/outfit palette and adds its own visible accessory. Ownership and equipped outfit are saved locally.
 - Dark-and-gold styling for the HUD and menu controls.
-- Headless gameplay smoke assertions for menu startup, distinct skin finishes, prop placement, cache rewards/respawn, disguise, controls, combat, abilities, difficulty, achievements, hunter defeat, extraction victory, gate reset and win/loss progression in `tests/smoke_test.gd`.
+- Headless gameplay smoke assertions for menu startup, distinct weapon finishes, survivor wardrobe palette/accessory application, local skin ownership/equip, three map atmosphere variants, prop placement, cache rewards/respawn, disguise, controls, combat, abilities, difficulty, achievements, hunter defeat, extraction victory, gate reset and win/loss progression in `tests/smoke_test.gd`.
 - Godot workflow is pull-request-only with concurrency cancellation to avoid duplicate push/PR runs.
 - GitHub Actions workflow imports the project, runs gameplay smoke tests and launches the main scene headlessly.
 
@@ -32,10 +34,10 @@ The assistant environment does not have Godot installed, so no local Godot parse
 
 ## Still not complete
 - Online multiplayer, room codes, Quick Join, reconnect and authoritative server validation.
-- Six finished worlds and the 72-map target.
+- Six finished worlds and the 72-map target. Current three selectable mall entries are atmosphere variants of one layout, not three separate authored maps.
 - Final authored survivor/hunter models, animation sets, optimized production props and final materials.
 - Full roster of weapons across all worlds, weapon animations, hit effects and finished combat balancing.
-- Character cosmetics, expanded achievement set, cloud progression, persistent online inventory and OTKAT ID integration.
+- Expanded character cosmetic categories (separate headwear/masks/weapon charms/emotes), expanded achievement set, cloud progression, persistent online inventory and OTKAT ID integration. The current six outfits are a local prototype wardrobe.
 
 ## Next gates
 1. Get the Godot 4.7.2 import and gameplay smoke tests passing; fix every parser/runtime error.
