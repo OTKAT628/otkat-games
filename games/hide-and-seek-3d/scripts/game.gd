@@ -818,6 +818,152 @@ func _unlock_achievement(achievement_id: String) -> void:
 	if is_instance_valid(hud_status):
 		hud_status.text = "ДОСТИЖЕНИЕ: %s" % str(ACHIEVEMENT_LABELS.get(achievement_id, achievement_id))
 
+func _can_use_dev_commands() -> bool:
+	if not OS.is_debug_build():
+		return false
+	if is_instance_valid(friends_network) and friends_network.connection_active and not friends_network.room_host:
+		return false
+	return true
+
+func _execute_dev_command(raw_command: String) -> String:
+	var parts := raw_command.strip_edges().split(" ", false)
+	if parts.is_empty() or not str(parts[0]).begins_with("/"):
+		return "Команда должна начинаться со слэша."
+	var command := str(parts[0]).to_lower()
+	if command == "/help" or command == "/commands":
+		return "Команды тестера: /give coins <число>; /give points <число>; /give achievement <id|all>; /give weapon <id>; /give skin <id>; /unlock skins|characters|maps|items|all. Доступно только в debug-сборке ведущему."
+	if command == "/give":
+		if parts.size() < 3:
+			return "Формат: /give coins|points|achievement|weapon|skin <значение>."
+		var kind := str(parts[1]).to_lower()
+		var value := str(parts[2]).to_lower()
+		match kind:
+			"coins", "credits", "монеты", "кредиты":
+				if not value.is_valid_int():
+					return "Укажи целое число монет."
+				var amount := clampi(int(value), 0, 1000000)
+				if amount <= 0:
+					return "Количество должно быть от 1 до 1000000."
+				inventory.add_credits(amount)
+				return "Выдано %d кредитов. Баланс: %d." % [amount, inventory.credits]
+			"points", "очки":
+				if not value.is_valid_int():
+					return "Укажи целое число очков."
+				var points := clampi(int(value), 0, 1000000)
+				if points <= 0:
+					return "Количество должно быть от 1 до 1000000."
+				dev_test_points = mini(1000000000, dev_test_points + points)
+				_save_profile_stats()
+				return "Выдано %d тестовых очков. Всего: %d." % [points, dev_test_points]
+			"achievement", "достижение":
+				if value == "all" or value == "все":
+					for achievement_id in ACHIEVEMENT_LABELS.keys():
+						_unlock_achievement(str(achievement_id))
+					return "Открыты все %d доступных достижений." % ACHIEVEMENT_LABELS.size()
+				if not ACHIEVEMENT_LABELS.has(value):
+					return "Неизвестное достижение. Используй /help; ID: %s." % ", ".join(ACHIEVEMENT_LABELS.keys())
+				var was_unlocked := achievements.has(value)
+				_unlock_achievement(value)
+				return "Достижение уже открыто." if was_unlocked else "Открыто достижение: %s." % str(ACHIEVEMENT_LABELS[value])
+			"weapon", "оружие":
+				if _unlock_weapon_by_id(value):
+					return "Оружие %s добавлено в инвентарь." % value
+				return "Оружие с ID «%s» не найдено." % value
+			"skin", "скин":
+				if _unlock_weapon_skin_by_id(value):
+					return "Скин %s добавлен в инвентарь." % value
+				return "Скин с ID «%s» не найден."
+			_:
+				return "Неизвестный тип выдачи. Используй /help."
+	if command == "/unlock":
+		if parts.size() < 2:
+			return "Формат: /unlock skins|characters|maps|items|all."
+		var category := str(parts[1]).to_lower()
+		match category:
+			"skins", "скины":
+				var skin_count := _unlock_all_character_skins()
+				skin_count += _unlock_all_weapon_skins()
+				return "Открыты все доступные облики и скины оружия: %d." % skin_count
+			"characters", "персонажи":
+				return "Открыты все %d доступных обликов выжившего." % _unlock_all_character_skins()
+			"maps", "locations", "локации", "карты":
+				var map_count := 0
+				for map_data in MapRegistry.get_maps():
+					var map_id := str(map_data.id)
+					if not inventory.owns_map(map_id):
+						map_count += 1
+					inventory.unlock_map(map_id)
+				return "Открыты все %d доступных вариантов карт. Сейчас это варианты одной карты ТЦ, не новые самостоятельные локации." % map_count
+			"items", "предметы":
+				return "Открыто содержимое предметов: %d новых предметов и скинов." % _unlock_all_items()
+			"all", "всё", "все":
+				var total := _unlock_all_items()
+				total += _unlock_all_character_skins()
+				total += _unlock_all_weapon_skins()
+				for map_data in MapRegistry.get_maps():
+					inventory.unlock_map(str(map_data.id))
+				return "Полная разблокировка текущего каталога завершена. Добавлено %d предметов/обликов; открыты все текущие варианты карт и достижения." % total
+			_:
+				return "Неизвестная категория. Используй /help."
+	return "Неизвестная команда. Напиши /help."
+
+func _unlock_weapon_by_id(weapon_id: String) -> bool:
+	for world_id in ArsenalRegistry.WORLD_NAMES.keys():
+		for weapon in ArsenalRegistry.get_world_weapons(str(world_id)):
+			if str(weapon.id) == weapon_id:
+				inventory.unlock_weapon(weapon_id)
+				return true
+	return false
+
+func _unlock_weapon_skin_by_id(skin_id: String) -> bool:
+	for world_id in ArsenalRegistry.WORLD_NAMES.keys():
+		for weapon in ArsenalRegistry.get_world_weapons(str(world_id)):
+			for skin in weapon.get("skins", []):
+				if str(skin.id) == skin_id:
+					inventory.unlock_skin(skin_id)
+					return true
+	return false
+
+func _unlock_all_character_skins() -> int:
+	var added := 0
+	for skin in CharacterCosmetics.get_skins():
+		var skin_id := str(skin.id)
+		if not inventory.owns_character_skin(skin_id):
+			added += 1
+		inventory.unlock_character_skin(skin_id)
+	return added
+
+func _unlock_all_weapon_skins() -> int:
+	var added := 0
+	for world_id in ArsenalRegistry.WORLD_NAMES.keys():
+		for weapon in ArsenalRegistry.get_world_weapons(str(world_id)):
+			for skin in weapon.get("skins", []):
+				var skin_id := str(skin.id)
+				if not inventory.owns_skin(skin_id):
+					added += 1
+				inventory.unlock_skin(skin_id)
+	return added
+
+func _unlock_all_items() -> int:
+	var added := 0
+	for world_id in ArsenalRegistry.WORLD_NAMES.keys():
+		for weapon in ArsenalRegistry.get_world_weapons(str(world_id)):
+			var weapon_id := str(weapon.id)
+			if not inventory.owns_weapon(weapon_id):
+				added += 1
+			inventory.unlock_weapon(weapon_id)
+			for skin in weapon.get("skins", []):
+				var skin_id := str(skin.id)
+				if not inventory.owns_skin(skin_id):
+					added += 1
+				inventory.unlock_skin(skin_id)
+	for effect in SIGNAL_EFFECTS:
+		var effect_id := str(effect.id)
+		if not inventory.owns_signal_effect(effect_id):
+			added += 1
+		inventory.unlock_signal_effect(effect_id)
+	return added
+
 func _show_armory() -> void:
 	var buttons: Array = []
 	for item in ArsenalRegistry.get_world_weapons("apocalypse"):
