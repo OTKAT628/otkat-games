@@ -181,6 +181,7 @@ func _run_smoke_test() -> void:
 		_fail("Whistle round limit did not prevent extra rewards.")
 		return
 	game.call("_leave_disguise")
+	game.inventory.add_credits(250)
 	var initial_signal_credits: int = game.inventory.credits
 	game.call("_select_signal_effect", 1)
 	if not game.inventory.owns_signal_effect("loud_whistle") or game.inventory.equipped_signal_effect != "loud_whistle" or game.inventory.credits != initial_signal_credits - 35:
@@ -195,6 +196,11 @@ func _run_smoke_test() -> void:
 		_fail("Balloon effect could not be unlocked.")
 		return
 	game.call("_select_signal_effect", 0)
+	game.call("_spawn_signal_effect", "sky_balloon")
+	var balloon_effect = game.get_node_or_null("SignalEffect/RewardBalloon")
+	if balloon_effect == null or game.get_node_or_null("SignalEffect/ConfettiBurst") == null:
+		_fail("Balloon signal did not create its balloon and confetti visuals.")
+		return
 	game.round_active = false
 	game.finished = false
 
