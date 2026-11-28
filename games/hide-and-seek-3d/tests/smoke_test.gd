@@ -272,6 +272,38 @@ func _run_smoke_test() -> void:
 	if not game._try_interact_with_world_object() or not game.achievements.has(game.selected_map_id + "_egg"):
 		_fail("The map Easter egg did not unlock its achievement.")
 		return
+	var coffee_node: Node3D
+	var chair_node: Node3D
+	var table_node: Node3D
+	var glass_node: Node3D
+	for item in game.mall.interactable_nodes:
+		if not is_instance_valid(item):
+			continue
+		match str(item.get_meta("interaction_kind", "")):
+			"coffee": coffee_node = item
+			"chair": chair_node = item
+			"table": table_node = item
+			"glass": glass_node = item
+	if coffee_node == null or chair_node == null or table_node == null or glass_node == null:
+		_fail("Coffee spill, fallen chair, table or broken glass props are missing.")
+		return
+	game.player.global_position = coffee_node.global_position
+	game._try_interact_with_world_object()
+	if not game.achievements.has("coffee_spill"):
+		_fail("Coffee spill interaction did not unlock its achievement.")
+		return
+	game.player.global_position = chair_node.global_position
+	game._try_interact_with_world_object()
+	if not game.achievements.has("fallen_furniture"):
+		_fail("Fallen chair interaction did not unlock its achievement.")
+		return
+	game.player.global_position = table_node.global_position
+	game._try_interact_with_world_object()
+	game.player.global_position = glass_node.global_position
+	game._try_interact_with_world_object()
+	if not game.achievements.has("glass_breaker"):
+		_fail("Broken glass interaction did not unlock its achievement.")
+		return
 	if game.selected_map_id == "mall_abandoned":
 		var parts: Array[Node3D] = []
 		var vending: Node3D
