@@ -23,9 +23,12 @@ var bagged_time := 0.0
 var lure_time := 0.0
 var lure_position := Vector3.ZERO
 var health := 100
+var footstep_player: AudioStreamPlayer3D
+var footstep_timer := 0.0
 
 func _ready() -> void:
 	_build_hunter()
+	_build_hunter_footsteps()
 
 func _build_hunter() -> void:
 	var capsule := CapsuleShape3D.new()
@@ -147,6 +150,7 @@ func _physics_process(delta: float) -> void:
 		caught_survivor.emit()
 		return
 
+	_update_hunter_footsteps(delta)
 	match state:
 		"chase":
 			var speed := hunt_speed * (0.55 if bagged_time > 0.0 else 1.0)
@@ -160,6 +164,41 @@ func _physics_process(delta: float) -> void:
 				state = "patrol"
 		_:
 			_patrol(delta)
+
+func _build_hunter_footsteps() -> void:
+	footstep_player = AudioStreamPlayer3D.new()
+	footstep_player.name = "HunterHeavyFootsteps"
+	footstep_player.volume_db = -2.0
+	footstep_player.max_distance = 34.0
+	var rate := 11025
+	var count := 2425
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var envelope := exp(-t * 17.0)
+		var thump := sin(TAU * 62.0 * t) * 0.72
+		var metal := sin(TAU * 245.0 * t) * 0.28
+		var scrape := sin(TAU * 930.0 * t) * 0.12
+		bytes.encode_s16(i * 2, int(clampf((thump + metal + scrape) * envelope * 24000.0, -32768.0, 32767.0)))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.data = bytes
+	footstep_player.stream = stream
+	add_child(footstep_player)
+
+func _update_hunter_footsteps(delta: float) -> void:
+	var planar_speed := Vector2(velocity.x, velocity.z).length()
+	if planar_speed < 0.8 or frozen_time > 0.0:
+		return
+	footstep_timer -= delta
+	if footstep_timer <= 0.0:
+		footstep_timer = 0.34 if state == "chase" else 0.58
+		footstep_player.pitch_scale = randf_range(0.94, 1.04)
+		footstep_player.volume_db = 0.0 if state == "chase" else -5.0
+		footstep_player.play()
 
 func take_damage(amount: int) -> void:
 	if health <= 0:
