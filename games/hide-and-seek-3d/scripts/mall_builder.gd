@@ -3,6 +3,8 @@ class_name AbandonedMallBuilder
 
 var disguise_points: Array[Vector3] = []
 var rng := RandomNumberGenerator.new()
+var exit_gate_visual: MeshInstance3D
+var exit_gate_body: StaticBody3D
 
 func build() -> void:
 	rng.seed = 6282026
@@ -103,7 +105,11 @@ func _build_shell() -> void:
 	var glass := _material(Color(0.16, 0.29, 0.32, 0.72), 0.18, 0.22)
 	var tile := _material(Color("#a5a095"), 0.48)
 	_box("MallFloor", Vector3(64, 0.8, 48), Vector3(0, -0.4, 0), floor_mat)
-	_box("NorthWall", Vector3(64, 10, 1), Vector3(0, 4.6, -24), concrete)
+	_box("NorthWallLeft", Vector3(28, 10, 1), Vector3(-18, 4.6, -24), concrete)
+	_box("NorthWallRight", Vector3(28, 10, 1), Vector3(18, 4.6, -24), concrete)
+	_box("NorthExitLintel", Vector3(8, 3.0, 1), Vector3(0, 8.1, -24), concrete)
+	_box("ExitWalkway", Vector3(14, 0.8, 16), Vector3(0, -0.4, -32), floor_mat)
+	_build_exit_gate()
 	_box("SouthWall", Vector3(64, 10, 1), Vector3(0, 4.6, 24), concrete)
 	_box("WestWall", Vector3(1, 10, 48), Vector3(-32, 4.6, 0), concrete)
 	_box("EastWall", Vector3(1, 10, 48), Vector3(32, 4.6, 0), concrete)
@@ -122,6 +128,49 @@ func _build_shell() -> void:
 		_box("TileSeam", Vector3(0.035, 0.012, 46), Vector3(x, 0.012, 0), dark, false)
 	for z in range(-20, 21, 4):
 		_box("TileSeam", Vector3(62, 0.012, 0.035), Vector3(0, 0.013, z), dark, false)
+
+func _build_exit_gate() -> void:
+	var gate_material := _material(Color("#343a3b"), 0.55, 0.48)
+	var warning_material := _material(Color("#b18a3d"), 0.58, 0.28)
+	exit_gate_visual = MeshInstance3D.new()
+	exit_gate_visual.name = "ExtractionGateVisual"
+	var gate_mesh := BoxMesh.new()
+	gate_mesh.size = Vector3(7.7, 6.25, 0.22)
+	exit_gate_visual.mesh = gate_mesh
+	exit_gate_visual.material_override = gate_material
+	exit_gate_visual.position = Vector3(0, 3.12, -23.55)
+	add_child(exit_gate_visual)
+	for y in [1.0, 3.0, 5.0]:
+		var bar := MeshInstance3D.new()
+		var bar_mesh := BoxMesh.new()
+		bar_mesh.size = Vector3(7.65, 0.09, 0.28)
+		bar.mesh = bar_mesh
+		bar.material_override = warning_material
+		bar.position = Vector3(0, y, -23.39)
+		add_child(bar)
+	exit_gate_body = StaticBody3D.new()
+	exit_gate_body.name = "ExtractionGateCollision"
+	exit_gate_body.position = exit_gate_visual.position
+	var gate_shape := CollisionShape3D.new()
+	var gate_collision := BoxShape3D.new()
+	gate_collision.size = gate_mesh.size
+	gate_shape.shape = gate_collision
+	exit_gate_body.add_child(gate_shape)
+	add_child(exit_gate_body)
+
+func open_exit() -> void:
+	if is_instance_valid(exit_gate_visual):
+		exit_gate_visual.visible = false
+	if is_instance_valid(exit_gate_body):
+		exit_gate_body.collision_layer = 0
+		exit_gate_body.collision_mask = 0
+
+func close_exit() -> void:
+	if is_instance_valid(exit_gate_visual):
+		exit_gate_visual.visible = true
+	if is_instance_valid(exit_gate_body):
+		exit_gate_body.collision_layer = 1
+		exit_gate_body.collision_mask = 1
 
 func _build_atrium() -> void:
 	var rust := _material(Color("#765342"))
