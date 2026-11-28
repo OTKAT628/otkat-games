@@ -32,6 +32,9 @@ func _run_smoke_test() -> void:
 	if game.mall.disguise_points.size() < 20:
 		_fail("Mall did not create enough disguise points.")
 		return
+	if game.mall.disguise_kinds.size() != game.mall.disguise_points.size():
+		_fail("Mall disguise metadata is not aligned with its prop anchors.")
+		return
 
 	var old_difficulty := game.difficulty_index
 	game.call("_cycle_difficulty")
