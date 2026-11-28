@@ -394,6 +394,11 @@ func _load_profile_stats() -> void:
 			achievements.append(str(achievement_id))
 		selected_weapon_id = str(config.get_value("loadout", "weapon", "ap_scout"))
 		difficulty_index = clampi(int(config.get_value("settings", "difficulty", 1)), 0, DIFFICULTIES.size() - 1)
+		sensitivity_index = clampi(int(config.get_value("settings", "sensitivity", sensitivity_index)), 0, SENSITIVITY_STEPS.size() - 1)
+		fov_index = clampi(int(config.get_value("settings", "fov", fov_index)), 0, FOV_STEPS.size() - 1)
+	player.mouse_sensitivity = SENSITIVITY_STEPS[sensitivity_index]
+	player.touch_look_sensitivity = player.mouse_sensitivity * 1.65
+	player.camera.fov = FOV_STEPS[fov_index]
 	if not inventory.owns_weapon(selected_weapon_id):
 		selected_weapon_id = "ap_scout"
 	_apply_difficulty()
@@ -412,6 +417,8 @@ func _save_profile_stats() -> void:
 	config.set_value("stats", "achievements", achievements)
 	config.set_value("loadout", "weapon", selected_weapon_id)
 	config.set_value("settings", "difficulty", difficulty_index)
+	config.set_value("settings", "sensitivity", sensitivity_index)
+	config.set_value("settings", "fov", fov_index)
 	config.save("user://otkat_hide_seek_profile.cfg")
 
 func _show_profile() -> void:
@@ -522,11 +529,13 @@ func _cycle_sensitivity() -> void:
 	sensitivity_index = (sensitivity_index + 1) % SENSITIVITY_STEPS.size()
 	player.mouse_sensitivity = SENSITIVITY_STEPS[sensitivity_index]
 	player.touch_look_sensitivity = player.mouse_sensitivity * 1.65
+	_save_profile_stats()
 	_show_settings()
 
 func _cycle_fov() -> void:
 	fov_index = (fov_index + 1) % FOV_STEPS.size()
 	player.camera.fov = FOV_STEPS[fov_index]
+	_save_profile_stats()
 	_show_settings()
 
 func _cycle_difficulty() -> void:
@@ -561,6 +570,7 @@ func _start_round() -> void:
 		disguise_visual.queue_free()
 	player.set_disguised(false)
 	player.global_position = Vector3(-23.0, 0.1, 17.0)
+	player.velocity = Vector3.ZERO
 	player.stamina = 100.0
 	player.noise_timer = 0.0
 	player.touch_sprint = false
@@ -585,6 +595,9 @@ func _start_round() -> void:
 		button.get_parent().visible = OS.has_feature("mobile")
 	hunter.health = 100
 	hunter.global_position = Vector3(23.0, 0.1, -17.0)
+	hunter.velocity = Vector3.ZERO
+	hunter.avoid_direction = 1.0
+	hunter.avoid_timer = 0.0
 	hunter.frozen_time = 0.0
 	hunter.bagged_time = 0.0
 	hunter.lure_time = 0.0
