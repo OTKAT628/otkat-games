@@ -19,6 +19,9 @@ func _run_smoke_test() -> void:
 	if not is_instance_valid(game.screen_layer):
 		_fail("Main menu did not initialize.")
 		return
+	if game.get_node_or_null("GameHUD/MobilePauseButton") == null:
+		_fail("Mobile pause control was not created.")
+		return
 	var visual_script = load("res://scripts/weapon_visual.gd")
 	var skin_visual = visual_script.new()
 	var candy_finish: Dictionary = skin_visual._finish_for_skin("ca_popper_candy")
@@ -37,9 +40,21 @@ func _run_smoke_test() -> void:
 		return
 	game.difficulty_index = 1
 	game._apply_difficulty()
+	var saved_settings := ConfigFile.new()
+	if saved_settings.load("user://otkat_hide_seek_profile.cfg") != OK:
+		_fail("Profile settings file was not saved.")
+		return
+	if int(saved_settings.get_value("settings", "sensitivity", -1)) != game.sensitivity_index or int(saved_settings.get_value("settings", "fov", -1)) != game.fov_index:
+		_fail("Control settings were not persisted.")
+		return
 
+	game.player.velocity = Vector3(3.0, 0.0, 2.0)
+	game.hunter.velocity = Vector3(-2.0, 0.0, 1.0)
 	game.call("_start_round")
 	await process_frame
+	if game.player.velocity.length() > 0.001 or game.hunter.velocity.length() > 0.001:
+		_fail("Round restart did not reset character velocities.")
+		return
 	if not game.round_active:
 		_fail("Round did not start.")
 		return
