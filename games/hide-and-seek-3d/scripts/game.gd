@@ -8,6 +8,8 @@ const WeaponRuntime = preload("res://scripts/weapon_runtime.gd")
 const ArsenalRegistry = preload("res://scripts/arsenal_registry.gd")
 const InventoryManager = preload("res://scripts/cosmetic_inventory.gd")
 const FriendsNetwork = preload("res://scripts/friends_network.gd")
+const CharacterCosmetics = preload("res://scripts/character_cosmetics.gd")
+const MapRegistry = preload("res://scripts/map_registry.gd")
 
 const PREP_TIME := 12.0
 const ROUND_TIME := 150.0
@@ -42,6 +44,7 @@ var total_wins := 0
 var total_losses := 0
 var achievements: Array[String] = []
 var selected_weapon_id := "ap_scout"
+var selected_map_id := "mall_abandoned"
 var loot_nodes: Array[Node3D] = []
 var ability_buttons: Array[Button] = []
 var weapon_buttons: Array[Button] = []
@@ -73,6 +76,7 @@ func _ready() -> void:
 	friends_network.name = "FriendsNetwork"
 	add_child(friends_network)
 	friends_network.connection_status_changed.connect(_on_friends_connection_status)
+	_load_selected_map()
 	_build_world()
 	_spawn_characters()
 	_reset_loot_caches()
@@ -83,7 +87,7 @@ func _build_world() -> void:
 	mall = MallBuilder.new()
 	mall.name = "AbandonedShoppingMall"
 	add_child(mall)
-	mall.build()
+	mall.build(selected_map_id)
 	extraction_area = Area3D.new()
 	extraction_area.name = "ExtractionZone"
 	extraction_area.position = Vector3(0, 1.0, -32.0)
@@ -126,6 +130,9 @@ func _spawn_characters() -> void:
 		inventory.unlock_skin("ap_scout_tape")
 	inventory.equip_skin("ap_scout", "ap_scout_tape")
 	_load_profile_stats()
+	if not inventory.owns_character_skin("survivor_default"):
+		inventory.unlock_character_skin("survivor_default")
+	CharacterCosmetics.apply_to(player, inventory.equipped_character_skin)
 
 	weapon_runtime = WeaponRuntime.new()
 	weapon_runtime.name = "SurvivorWeapon"
@@ -322,6 +329,8 @@ func _build_main_menu() -> void:
 			{"text": "ИГРА С ДРУЗЬЯМИ", "action": Callable(self, "_show_friends_menu")},
 			{"text": "КАК ИГРАТЬ", "action": Callable(self, "_show_controls_help")},
 			{"text": "АРСЕНАЛ", "action": Callable(self, "_show_armory")},
+			{"text": "ОБЛИКИ ПЕРСОНАЖА", "action": Callable(self, "_show_character_skins")},
+			{"text": "КАРТА: %s" % str(MapRegistry.get_map(selected_map_id).name), "action": Callable(self, "_cycle_map")},
 			{"text": "ПРОФИЛЬ", "action": Callable(self, "_show_profile")},
 			{"text": "НАСТРОЙКИ", "action": Callable(self, "_show_settings")},
 			{"text": "ВЫХОД", "action": Callable(self, "_exit_game")}
@@ -532,6 +541,60 @@ func _show_screen(title_text: String, body_text: String, buttons: Array) -> void
 		button.pressed.connect(item["action"])
 		column.add_child(button)
 
+func _load_selected_map() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://otkat_hide_seek_profile.cfg") == OK:
+		var saved_map := str(config.get_value("settings", "map", "mall_abandoned"))
+		selected_map_id = saved_map if MapRegistry.has_map(saved_map) else "mall_abandoned"
+
+func _cycle_map() -> void:
+	selected_map_id = MapRegistry.next_map(selected_map_id)
+	if is_instance_valid(mall):
+		remove_child(mall)
+		mall.queue_free()
+	if is_instance_valid(extraction_area):
+		remove_child(extraction_area)
+		extraction_area.queue_free()
+	_build_world()
+	player.global_position = Vector3(-23.0, 0.1, 17.0)
+	hunter.global_position = Vector3(23.0, 0.1, -17.0)
+	var config := ConfigFile.new()
+	config.load("user://otkat_hide_seek_profile.cfg")
+	config.set_value("settings", "map", selected_map_id)
+	config.save("user://otkat_hide_seek_profile.cfg")
+	_build_main_menu()
+
+func _show_character_skins() -> void:
+	var buttons: Array = []
+	for skin in CharacterCosmetics.get_skins():
+		var skin_id := str(skin.id)
+		var action: Callable
+		var label_text: String
+		if inventory.owns_character_skin(skin_id):
+			label_text = ("✓ НАДЕТЬ: %s" if inventory.equipped_character_skin != skin_id else "НАДЕТО: %s") % str(skin.name)
+			action = Callable(self, "_equip_character_skin").bind(skin_id)
+		else:
+			label_text = "ОТКРЫТЬ: %s — %d кр." % [str(skin.name), int(skin.value)]
+			action = Callable(self, "_buy_character_skin").bind(skin_id)
+		buttons.append({"text": label_text, "action": action})
+	buttons.append({"text": "НАЗАД", "action": Callable(self, "_build_main_menu")})
+	_show_screen("ГАРДЕРОБ ВЫЖИВШЕГО", "Облики меняют цвета костюма, шлема и аксессуары. Все покупки — только за игровые кредиты. Баланс и скорость персонажа не меняются.", buttons)
+
+func _buy_character_skin(skin_id: String) -> void:
+	var skin := CharacterCosmetics.get_skin(skin_id)
+	if skin.is_empty():
+		return
+	if not inventory.spend_credits(int(skin.value)):
+		_show_screen("НЕ ХВАТАЕТ КРЕДИТОВ", "Нужно %d кредитов. Сейчас у тебя %d." % [int(skin.value), inventory.credits], [{"text": "К ГАРДЕРОБУ", "action": Callable(self, "_show_character_skins")}])
+		return
+	inventory.unlock_character_skin(skin_id)
+	_equip_character_skin(skin_id)
+
+func _equip_character_skin(skin_id: String) -> void:
+	if inventory.equip_character_skin(skin_id):
+		CharacterCosmetics.apply_to(player, skin_id)
+	_show_character_skins()
+
 func _load_profile_stats() -> void:
 	var config := ConfigFile.new()
 	if config.load("user://otkat_hide_seek_profile.cfg") == OK:
@@ -567,6 +630,7 @@ func _save_profile_stats() -> void:
 	config.set_value("settings", "difficulty", difficulty_index)
 	config.set_value("settings", "sensitivity", sensitivity_index)
 	config.set_value("settings", "fov", fov_index)
+	config.set_value("settings", "map", selected_map_id)
 	config.save("user://otkat_hide_seek_profile.cfg")
 
 func _show_profile() -> void:
@@ -582,7 +646,7 @@ func _show_profile() -> void:
 		"ПРОФИЛЬ ВЫЖИВШЕГО",
 		"Победы: %d\nПоражения: %d\nКредиты: %d\nОружие открыто: %d\nСкины открыты: %d\nДостижения: %d\n%s\n\nВыбранное оружие: %s" % [
 			total_wins, total_losses, inventory.credits, inventory.owned_weapons.size(),
-			inventory.owned_skins.size(), achievements.size(), achievement_text, selected_weapon_id
+			inventory.owned_skins.size(), inventory.owned_character_skins.size(), achievements.size(), achievement_text, selected_weapon_id
 		],
 		[{"text": "НАЗАД", "action": Callable(self, "_build_main_menu")}]
 	)
