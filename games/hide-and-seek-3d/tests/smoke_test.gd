@@ -161,6 +161,29 @@ func _run_smoke_test() -> void:
 		_fail("Leaving disguise did not restore the player and weapon.")
 		return
 
+	game.call("_start_round")
+	game.round_phase = "hunt"
+	game.disguised = true
+	game.player.set_disguised(true, game.player.global_position)
+	var credits_before_whistle: int = game.inventory.credits
+	game.call("_whistle_for_help")
+	if game.inventory.credits != credits_before_whistle + 5 or game.whistles_used_this_round != 1 or game.hunter.lure_time <= 0.0:
+		_fail("Whistle did not reward credits and attract the hunter while disguised.")
+		return
+	game.call("_whistle_for_help")
+	if game.inventory.credits != credits_before_whistle + 5:
+		_fail("Whistle cooldown did not prevent duplicate rewards.")
+		return
+	game.whistle_cooldown = 0.0
+	game.whistles_used_this_round = 3
+	game.call("_whistle_for_help")
+	if game.inventory.credits != credits_before_whistle + 5:
+		_fail("Whistle round limit did not prevent extra rewards.")
+		return
+	game.call("_leave_disguise")
+	game.round_active = false
+	game.finished = false
+
 	game.player._set_crouch_pose(true)
 	if not is_equal_approx(game.player.body_capsule.height, 1.05):
 		_fail("Crouch did not change the player collision capsule.")
