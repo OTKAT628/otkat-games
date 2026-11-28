@@ -10,6 +10,7 @@ const InventoryManager = preload("res://scripts/cosmetic_inventory.gd")
 
 const PREP_TIME := 12.0
 const ROUND_TIME := 150.0
+const ESCAPE_TIME := 45.0
 const SENSITIVITY_STEPS := [0.0016, 0.0024, 0.0032, 0.004]
 const FOV_STEPS := [70.0, 78.0, 88.0]
 const DIFFICULTIES := [
@@ -35,6 +36,7 @@ var abilities: OtkatPropAbilities
 var weapon_runtime: OtkatWeaponRuntime
 var inventory: OtkatCosmeticInventory
 var mall: AbandonedMallBuilder
+var extraction_area: Area3D
 var total_wins := 0
 var total_losses := 0
 var achievements: Array[String] = []
@@ -70,6 +72,18 @@ func _build_world() -> void:
 	mall.name = "AbandonedShoppingMall"
 	add_child(mall)
 	mall.build()
+	extraction_area = Area3D.new()
+	extraction_area.name = "ExtractionZone"
+	extraction_area.position = Vector3(0, 1.0, -32.0)
+	extraction_area.collision_layer = 0
+	extraction_area.collision_mask = 1
+	var extraction_shape := CollisionShape3D.new()
+	var extraction_box := BoxShape3D.new()
+	extraction_box.size = Vector3(8.5, 2.4, 5.0)
+	extraction_shape.shape = extraction_box
+	extraction_area.add_child(extraction_shape)
+	extraction_area.body_entered.connect(_on_extraction_body_entered)
+	add_child(extraction_area)
 
 func _spawn_characters() -> void:
 	player = PlayerController.new()
@@ -535,6 +549,7 @@ func _start_round() -> void:
 		screen_layer.queue_free()
 	screen_layer = null
 	_reset_loot_caches()
+	mall.close_exit()
 	finished = false
 	round_active = true
 	round_phase = "prepare"
@@ -584,7 +599,7 @@ func _start_round() -> void:
 func _physics_process(_delta: float) -> void:
 	if pending_fire:
 		pending_fire = false
-		if round_active and not finished and round_phase == "hunt":
+		if round_active and not finished and (round_phase == "hunt" or round_phase == "escape"):
 			weapon_runtime.try_fire(player.camera.global_position, player.get_camera_direction())
 
 func _process(delta: float) -> void:
@@ -597,7 +612,13 @@ func _process(delta: float) -> void:
 		hunter.set_physics_process(true)
 		hud_status.text = "Охотник вышел на поиски. Продержись до конца!"
 	elif round_phase == "hunt" and phase_time <= 0.0:
-		_finish(true)
+		round_phase = "escape"
+		phase_time = ESCAPE_TIME
+		mall.open_exit()
+		hud_status.text = "ВЫХОД ОТКРЫТ! Доберись до северных ворот за 45 секунд."
+	elif round_phase == "escape" and phase_time <= 0.0:
+		hud_status.text = "Ты не успел добраться до выхода."
+		_finish(false)
 	_update_hud()
 
 func _toggle_disguise() -> void:
@@ -620,8 +641,8 @@ func _toggle_disguise() -> void:
 	hud_status.text = "Ты замаскировался. Не двигайся и следи за охотником."
 
 func _use_ability(ability_id: String) -> void:
-	if not round_active or finished or round_phase != "hunt":
-		hud_status.text = "Способности доступны только во время охоты."
+	if not round_active or finished or (round_phase != "hunt" and round_phase != "escape"):
+		hud_status.text = "Способности доступны во время охоты и побега."
 		return
 	var ability_position := player.global_position - player.global_transform.basis.z * 4.0
 	if player.disguised:
@@ -630,8 +651,8 @@ func _use_ability(ability_id: String) -> void:
 	abilities.use_ability(ability_id, hunter)
 
 func _fire_weapon() -> void:
-	if not round_active or finished or round_phase != "hunt":
-		hud_status.text = "Стрелять можно только во время охоты."
+	if not round_active or finished or (round_phase != "hunt" and round_phase != "escape"):
+		hud_status.text = "Стрелять можно только во время охоты и побега."
 		return
 	if player.disguised:
 		hud_status.text = "Нельзя стрелять, пока ты замаскирован."
@@ -765,6 +786,12 @@ func _create_disguise_visual(anchor: Vector3, kind: int) -> void:
 			_make_prop_part(disguise_visual, "SuitcaseBody", Vector3(0.85, 0.55, 0.48), Vector3(0, -0.22, 0), Color("#806448"))
 			_make_prop_part(disguise_visual, "SuitcaseHandle", Vector3(0.32, 0.12, 0.08), Vector3(0, 0.12, 0), Color("#343638"))
 
+func _on_extraction_body_entered(body: Node3D) -> void:
+	if body != player or not round_active or finished or round_phase != "escape":
+		return
+	victory_message = "Ты добрался до северных ворот и выбрался из торгового центра!"
+	_finish(true)
+
 func _on_player_caught() -> void:
 	_finish(false)
 
@@ -797,7 +824,7 @@ func _finish(won: bool) -> void:
 		button.get_parent().visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var result_title := "ПОБЕДА!" if won else "ТЕБЯ НАШЛИ"
-	var result_body := victory_message if won else "Охотник обнаружил тебя. Попробуй другую точку, используй маскировку и способности."
+	var result_body := victory_message if won else ("Выход был открыт, но время истекло. В следующий раз двигайся к северным воротам заранее." if round_phase == "escape" else "Охотник обнаружил тебя. Попробуй другую точку, используй маскировку и способности.")
 	_show_screen(
 		result_title,
 		result_body,
@@ -844,7 +871,7 @@ func _resume_round() -> void:
 	weapon_runtime.set_process(true)
 	player.set_physics_process(true)
 	player.set_process_input(true)
-	hunter.set_physics_process(round_phase == "hunt")
+	hunter.set_physics_process(round_phase != "prepare")
 	var touch_controls := player.get_node_or_null("TouchControls")
 	if touch_controls:
 		touch_controls.visible = OS.has_feature("mobile")
@@ -877,7 +904,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _update_hud() -> void:
 	if not is_instance_valid(hud_timer) or not round_active:
 		return
-	var prefix := "ПОДГОТОВКА" if round_phase == "prepare" else "ОХОТА"
+	var prefix := "ПОДГОТОВКА" if round_phase == "prepare" else ("ПОБЕГ" if round_phase == "escape" else "ОХОТА")
 	hud_timer.text = "%s  •  %03d" % [prefix, int(ceil(maxf(phase_time, 0.0)))]
 	if is_instance_valid(stamina_label):
 		stamina_label.text = "ВЫНОСЛИВОСТЬ  %d%%" % int(round(player.stamina))
