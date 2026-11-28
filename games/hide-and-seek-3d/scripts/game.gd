@@ -46,7 +46,7 @@ var ability_buttons: Array[Button] = []
 var weapon_buttons: Array[Button] = []
 var ammo_label: Label
 var hunter_health_label: Label
-var victory_message := "Ты пережил всю охоту и выбрался из торгового центра."
+var victory_message := "Ты добрался до выхода и выбрался из торгового центра."
 var pending_fire := false
 var round_phase := "prepare"
 var phase_time := PREP_TIME
@@ -823,7 +823,7 @@ func _finish(won: bool) -> void:
 	for button in weapon_buttons:
 		button.get_parent().visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var result_title := "ПОБЕДА!" if won else "ТЕБЯ НАШЛИ"
+	var result_title := "ПОБЕДА!" if won else ("ВРЕМЯ ВЫШЛО" if round_phase == "escape" else "ТЕБЯ НАШЛИ")
 	var result_body := victory_message if won else ("Выход был открыт, но время истекло. В следующий раз двигайся к северным воротам заранее." if round_phase == "escape" else "Охотник обнаружил тебя. Попробуй другую точку, используй маскировку и способности.")
 	_show_screen(
 		result_title,
