@@ -684,7 +684,7 @@ func _on_hunter_defeated() -> void:
 	_finish(true)
 
 func _on_player_noise(point: Vector3, radius: float) -> void:
-	if round_phase == "hunt" and not player.disguised:
+	if (round_phase == "hunt" or round_phase == "escape") and not player.disguised:
 		hunter.hear_noise(point, radius)
 
 func _on_decoy_created(point: Vector3, duration: float) -> void:
