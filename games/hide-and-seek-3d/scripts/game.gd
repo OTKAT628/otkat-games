@@ -644,7 +644,7 @@ func _show_profile() -> void:
 			achievement_text += ", " + unlocked_names[i]
 	_show_screen(
 		"ПРОФИЛЬ ВЫЖИВШЕГО",
-		"Победы: %d\nПоражения: %d\nКредиты: %d\nОружие открыто: %d\nСкины открыты: %d\nДостижения: %d\n%s\n\nВыбранное оружие: %s" % [
+		"Победы: %d\nПоражения: %d\nКредиты: %d\nОружие открыто: %d\nСкины оружия: %d\nОблики персонажа: %d\nДостижения: %d\n%s\n\nВыбранное оружие: %s" % [
 			total_wins, total_losses, inventory.credits, inventory.owned_weapons.size(),
 			inventory.owned_skins.size(), inventory.owned_character_skins.size(), achievements.size(), achievement_text, selected_weapon_id
 		],
