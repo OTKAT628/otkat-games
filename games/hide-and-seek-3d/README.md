@@ -14,7 +14,7 @@ Open `project.godot` in Godot 4.7.2 and run the main scene.
 - Thirty procedurally placed disguise props across five forms: shopping cart, barrel, shop display, planter and suitcase. Placement avoids the atrium kiosk, escalator, pillars and other disguise props. Player collision and weapon view are hidden while disguised and restored when leaving.
 - A real north exit gate with a collision-backed closed state, an extraction walkway and an Area3D escape zone; the gate opens after the hunt and the player must reach it within 45 seconds.
 - Three collectible supply caches award 20 in-game credits each and respawn for every new round.
-- Hunter patrol, line-of-sight chase, hearing, investigation, timed obstacle avoidance, close-range capture, health and defeat.
+- Hunter patrol, line-of-sight chase, hearing, investigation, timed obstacle avoidance, close-range capture, health and defeat. Hunter remains active during the escape phase; being caught and running out of escape time produce different result screens.
 - Original modular low-poly survivor and masked hunter models.
 - A usable Apocalypse starter sidearm with ammo, reserve, reload, desktop firing, mobile fire/reload buttons, raycast hits and hunter damage.
 - Three survivor abilities: decoy clone/lure, temporary freeze and temporary hunter slow.
