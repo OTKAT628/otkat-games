@@ -241,6 +241,37 @@ func _run_smoke_test() -> void:
 	if balloon_effect == null or game.get_node_or_null("SignalEffect/ConfettiBurst") == null:
 		_fail("Balloon signal did not create its balloon and confetti visuals.")
 		return
+	var interactable_count := game.mall.interactable_nodes.size()
+	if interactable_count < 4:
+		_fail("Mall did not spawn vending machine, trash bin, planter and one map-specific Easter egg.")
+		return
+	var vending_node: Node3D
+	var trash_node: Node3D
+	var planter_node: Node3D
+	for item in game.mall.interactable_nodes:
+		match str(item.get_meta("interaction_kind", "")):
+			"vending": vending_node = item
+			"trash": trash_node = item
+			"planter": planter_node = item
+	if vending_node == null or trash_node == null or planter_node == null or game.mall.easter_egg_node == null:
+		_fail("Interactive mall objects are missing.")
+		return
+	game.player.global_position = vending_node.global_position
+	if not game._try_interact_with_world_object() or not game.achievements.has("vending_explorer"):
+		_fail("Vending machine interaction did not work.")
+		return
+	game.player.global_position = trash_node.global_position
+	if not game._try_interact_with_world_object() or not game.achievements.has("trash_tosser"):
+		_fail("Trash bin interaction did not work.")
+		return
+	game.player.global_position = planter_node.global_position
+	if not game._try_interact_with_world_object() or not game.achievements.has("flower_fall"):
+		_fail("Planter interaction did not work.")
+		return
+	game.player.global_position = game.mall.easter_egg_node.global_position
+	if not game._try_interact_with_world_object() or not game.achievements.has(game.selected_map_id + "_egg"):
+		_fail("The map Easter egg did not unlock its achievement.")
+		return
 	game.round_active = false
 	game.finished = false
 
