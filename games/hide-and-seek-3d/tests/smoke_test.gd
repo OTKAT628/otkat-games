@@ -33,9 +33,9 @@ func _run_smoke_test() -> void:
 	game.call("_toggle_disguise")
 	if not game.player.disguised or game.player.collision_layer != 0 or game.player.weapon_mount.visible:
 		_fail("Disguise did not hide the player, weapon and player collision.")
+		return
 	if not game.achievements.has("first_hide"):
 		_fail("First-hide achievement was not unlocked.")
-		return
 		return
 	game.call("_leave_disguise")
 	if game.player.disguised or game.player.collision_layer == 0 or not game.player.weapon_mount.visible:
