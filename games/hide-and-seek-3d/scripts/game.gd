@@ -32,7 +32,23 @@ const ACHIEVEMENT_LABELS := {
 	"first_win": "Первая победа",
 	"hunter_slayer": "Охотник повержен",
 	"first_ability": "Тактический трюк",
-	"first_cache": "Первая находка"
+	"first_cache": "Первая находка",
+	"vending_explorer": "Последний перекус",
+	"trash_tosser": "Чистота — дело рук",
+	"flower_fall": "Не стой на пути",
+	"mall_abandoned_egg": "Тайна заброшенного ТЦ",
+	"mall_blackout_egg": "Свет во тьме",
+	"mall_neon_egg": "Неоновый секрет",
+	"egg_collector": "Коллекционер пасхалок",
+	"mall_interactor": "Любопытный посетитель",
+	"all_objects": "Потрогал всё вокруг",
+	"three_caches": "Охотник за тайниками",
+	"five_wins": "Опытный выживший",
+	"ten_hides": "Мастер маскировки",
+	"three_abilities": "Тактический специалист",
+	"first_escape": "Успешный побег",
+	"no_noise_escape": "Тихий выход",
+	"all_eggs": "Хранитель секретов"
 }
 var sensitivity_index := 1
 var fov_index := 1
@@ -53,6 +69,12 @@ var achievements: Array[String] = []
 var selected_weapon_id := "ap_scout"
 var selected_map_id := "mall_abandoned"
 var loot_nodes: Array[Node3D] = []
+var collected_easter_eggs: Array[String] = []
+var interacted_object_kinds: Array[String] = []
+var collected_cache_count := 0
+var hide_count := 0
+var ability_use_count := 0
+var quiet_escape_ready := true
 var ability_buttons: Array[Button] = []
 var weapon_buttons: Array[Button] = []
 var ammo_label: Label
@@ -209,6 +231,60 @@ func _reset_loot_caches() -> void:
 		add_child(cache)
 		loot_nodes.append(cache)
 
+func _try_interact_with_world_object() -> bool:
+	if not is_instance_valid(mall) or not is_instance_valid(player):
+		return false
+	var nearest: Node3D
+	var nearest_distance := 2.6
+	for item in mall.interactable_nodes:
+		if not is_instance_valid(item) or not item.visible:
+			continue
+		var distance := player.global_position.distance_to(item.global_position)
+		if distance <= nearest_distance:
+			nearest = item
+			nearest_distance = distance
+	if nearest == null:
+		return false
+	var kind := str(nearest.get_meta("interaction_kind", ""))
+	var title := str(nearest.get_meta("interaction_title", "Предмет"))
+	if kind == "easter_egg":
+		var map_id := str(nearest.get_meta("easter_map_id", selected_map_id))
+		nearest.queue_free()
+		if not collected_easter_eggs.has(map_id):
+			collected_easter_eggs.append(map_id)
+		inventory.add_credits(75)
+		_unlock_achievement(map_id + "_egg")
+		if collected_easter_eggs.size() >= 3:
+			_unlock_achievement("egg_collector")
+			_unlock_achievement("all_eggs")
+		hud_status.text = "ПАСХАЛЬНЫЙ ПРЕДМЕТ: %s  +75 КРЕДИТОВ" % title
+		_play_game_sound("ability")
+		return true
+	if not interacted_object_kinds.has(kind):
+		interacted_object_kinds.append(kind)
+	match kind:
+		"vending":
+			nearest.rotate_y(0.18)
+			nearest.position.z += 0.18
+			inventory.add_credits(5)
+			_unlock_achievement("vending_explorer")
+			hud_status.text = "Ты ударил по автомату. Он загудел и выдал +5 кредитов."
+			_play_game_sound("interact")
+		"trash":
+			nearest.rotation.z = -0.95
+			_unlock_achievement("trash_tosser")
+			hud_status.text = "Ты опрокинул мусорную корзину!"
+			_play_game_sound("interact")
+		"planter":
+			nearest.rotation.x = 0.85
+			_unlock_achievement("flower_fall")
+			hud_status.text = "Цветочный горшок упал на бок!"
+			_play_game_sound("interact")
+	if interacted_object_kinds.size() >= 3:
+		_unlock_achievement("mall_interactor")
+		_unlock_achievement("all_objects")
+	return true
+
 func _try_collect_loot() -> bool:
 	for i in range(loot_nodes.size()):
 		var cache := loot_nodes[i]
@@ -218,7 +294,10 @@ func _try_collect_loot() -> bool:
 			cache.queue_free()
 			loot_nodes[i] = null
 			inventory.add_credits(20)
+			collected_cache_count += 1
 			_unlock_achievement("first_cache")
+			if collected_cache_count >= 3:
+				_unlock_achievement("three_caches")
 			hud_status.text = "НАЙДЕН ТАЙНИК: +20 КРЕДИТОВ"
 			return true
 	return false
@@ -1079,6 +1158,7 @@ func _show_controls_help() -> void:
 	)
 
 func _start_round(sync_from_host: bool = false) -> void:
+	quiet_escape_ready = true
 	if friends_network.connection_active and not friends_network.room_host and not sync_from_host:
 		if is_instance_valid(friends_status_label):
 			friends_status_label.text = "Ожидаем, пока ведущий начнёт раунд."
@@ -1178,6 +1258,8 @@ func _toggle_disguise() -> void:
 	if _try_collect_loot():
 		_play_game_sound("interact")
 		return
+	if _try_interact_with_world_object():
+		return
 	if disguised:
 		_leave_disguise()
 		_play_game_sound("interact")
@@ -1192,7 +1274,10 @@ func _toggle_disguise() -> void:
 	var prop_kind := mall.disguise_kinds[point_index] if point_index < mall.disguise_kinds.size() else 0
 	_create_disguise_visual(anchor, prop_kind)
 	_play_game_sound("interact")
+	hide_count += 1
 	_unlock_achievement("first_hide")
+	if hide_count >= 10:
+		_unlock_achievement("ten_hides")
 	hud_status.text = "Ты замаскировался. Не двигайся и следи за охотником."
 
 func _use_ability(ability_id: String) -> void:
@@ -1204,6 +1289,9 @@ func _use_ability(ability_id: String) -> void:
 		ability_position += Vector3.UP * 0.5
 	abilities.global_position = ability_position
 	abilities.use_ability(ability_id, hunter)
+	ability_use_count += 1
+	if ability_use_count >= 3:
+		_unlock_achievement("three_abilities")
 	_play_game_sound("ability")
 
 func _show_signal_menu() -> void:
@@ -1418,8 +1506,10 @@ func _on_hunter_defeated() -> void:
 	_finish(true)
 
 func _on_player_noise(point: Vector3, radius: float) -> void:
-	if (round_phase == "hunt" or round_phase == "escape") and not player.disguised:
-		hunter.hear_noise(point, radius)
+	if round_phase == "hunt" or round_phase == "escape":
+		quiet_escape_ready = false
+		if not player.disguised:
+			hunter.hear_noise(point, radius)
 
 func _on_decoy_created(point: Vector3, duration: float) -> void:
 	hunter.investigate_position(point, duration)
@@ -1524,6 +1614,9 @@ func _on_extraction_body_entered(body: Node3D) -> void:
 	if body != player or not round_active or finished or round_phase != "escape":
 		return
 	victory_message = "Ты добрался до северных ворот и выбрался из торгового центра!"
+	_unlock_achievement("first_escape")
+	if quiet_escape_ready:
+		_unlock_achievement("no_noise_escape")
 	_finish(true)
 
 func _on_player_caught() -> void:
