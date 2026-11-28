@@ -16,6 +16,12 @@ const ROUND_TIME := 150.0
 const ESCAPE_TIME := 45.0
 const SENSITIVITY_STEPS := [0.0016, 0.0024, 0.0032, 0.004]
 const FOV_STEPS := [70.0, 78.0, 88.0]
+const SIGNAL_EFFECTS := [
+	{"id": "basic_whistle", "name": "Обычный свист", "reward": 5, "cost": 0, "duration": 5.0, "description": "Короткий сигнал. Охотник проверит твоё укрытие."},
+	{"id": "loud_whistle", "name": "Громкий свист", "reward": 10, "cost": 35, "duration": 9.0, "description": "Громкий импульс: охотник дольше ищет источник."},
+	{"id": "confetti_pop", "name": "Конфетти-хлопушка", "reward": 15, "cost": 65, "duration": 7.0, "description": "Яркий хлопок и небольшое облако конфетти."},
+	{"id": "sky_balloon", "name": "Воздушный шар", "reward": 20, "cost": 100, "duration": 8.0, "description": "Большой шар поднимается над укрытием вместе с конфетти."}
+]
 const DIFFICULTIES := [
 	{"name": "ЛЕГКО", "hunt_speed": 4.4, "patrol_speed": 2.0, "detection_range": 14.0, "round_time": 120.0},
 	{"name": "НОРМАЛЬНО", "hunt_speed": 5.6, "patrol_speed": 2.4, "detection_range": 19.0, "round_time": 150.0},
@@ -61,6 +67,7 @@ var disguised := false
 var disguise_visual: Node3D
 var whistle_cooldown := 0.0
 var whistles_used_this_round := 0
+var signal_menu: PopupMenu
 var hud_timer: Label
 var hud_status: Label
 var hud_hint: Label
@@ -304,7 +311,7 @@ func _build_hud() -> void:
 	for action in [
 		{"label": "СТРЕЛЯТЬ", "callback": Callable(self, "_fire_weapon")},
 		{"label": "ПЕРЕЗАРЯДИТЬ", "callback": Callable(self, "_reload_weapon")},
-		{"label": "СВИСТНУТЬ +5", "callback": Callable(self, "_whistle_for_help")}
+		{"label": "СИГНАЛЫ / ЭФФЕКТЫ", "callback": Callable(self, "_show_signal_menu")}
 	]:
 		var weapon_button := Button.new()
 		weapon_button.text = str(action.label)
@@ -899,6 +906,37 @@ func _use_ability(ability_id: String) -> void:
 	abilities.global_position = ability_position
 	abilities.use_ability(ability_id, hunter)
 
+func _show_signal_menu() -> void:
+	if not is_instance_valid(signal_menu):
+		signal_menu = PopupMenu.new()
+		signal_menu.name = "SignalEffectsMenu"
+		add_child(signal_menu)
+		signal_menu.id_pressed.connect(_select_signal_effect)
+	signal_menu.clear()
+	for index in range(SIGNAL_EFFECTS.size()):
+		var effect: Dictionary = SIGNAL_EFFECTS[index]
+		var effect_id := str(effect.id)
+		var owned := inventory.owns_signal_effect(effect_id)
+		var equipped := inventory.equipped_signal_effect == effect_id
+		var price_text := "ОТКРЫТЬ" if int(effect.cost) == 0 else "%d кр." % int(effect.cost)
+		var state_text := " • ВЫБРАНО" if equipped else (" • ЕСТЬ" if owned else " • " + price_text)
+		signal_menu.add_item("%s — +%d%s" % [str(effect.name), int(effect.reward), state_text], index)
+	signal_menu.popup_centered(Vector2i(430, 280))
+
+func _select_signal_effect(index: int) -> void:
+	if index < 0 or index >= SIGNAL_EFFECTS.size():
+		return
+	var effect: Dictionary = SIGNAL_EFFECTS[index]
+	var effect_id := str(effect.id)
+	if not inventory.owns_signal_effect(effect_id):
+		var cost := int(effect.cost)
+		if not inventory.spend_credits(cost):
+			hud_status.text = "Нужно %d кредитов. У тебя: %d." % [cost, inventory.credits]
+			return
+		inventory.unlock_signal_effect(effect_id)
+	inventory.equip_signal_effect(effect_id)
+	hud_status.text = "Выбран эффект: %s. Награда за сигнал: +%d." % [str(effect.name), int(effect.reward)]
+
 func _whistle_for_help() -> void:
 	if not round_active or finished or (round_phase != "hunt" and round_phase != "escape"):
 		hud_status.text = "Подавать сигнал можно только во время охоты или побега."
@@ -912,11 +950,101 @@ func _whistle_for_help() -> void:
 	if whistle_cooldown > 0.0:
 		hud_status.text = "Подожди ещё %d сек. перед следующим сигналом." % ceili(whistle_cooldown)
 		return
+	var effect: Dictionary = {}
+	for candidate in SIGNAL_EFFECTS:
+		if str(candidate.id) == inventory.equipped_signal_effect:
+			effect = candidate
+			break
+	if effect.is_empty():
+		effect = SIGNAL_EFFECTS[0]
 	whistles_used_this_round += 1
 	whistle_cooldown = 25.0
-	inventory.add_credits(5)
-	hunter.investigate_position(player.global_position, 5.0)
-	hud_status.text = "СИГНАЛ ПОДАН: +5 КРЕДИТОВ. Охотник услышал звук! (%d/3)" % whistles_used_this_round
+	inventory.add_credits(int(effect.reward))
+	hunter.investigate_position(player.global_position, float(effect.duration))
+	_spawn_signal_effect(str(effect.id))
+	hud_status.text = "%s: +%d КРЕДИТОВ. Охотник услышал сигнал! (%d/3)" % [str(effect.name).to_upper(), int(effect.reward), whistles_used_this_round]
+
+func _spawn_signal_effect(effect_id: String) -> void:
+	var effect_root := Node3D.new()
+	effect_root.name = "SignalEffect"
+	effect_root.global_position = player.global_position + Vector3.UP * 0.8
+	add_child(effect_root)
+	if effect_id == "confetti_pop" or effect_id == "sky_balloon":
+		var particles := GPUParticles3D.new()
+		particles.name = "ConfettiBurst"
+		particles.amount = 42 if effect_id == "sky_balloon" else 24
+		particles.lifetime = 1.8
+		particles.one_shot = true
+		particles.explosiveness = 0.96
+		var process_material := ParticleProcessMaterial.new()
+		process_material.direction = Vector3(0.0, 1.0, 0.0)
+		process_material.spread = 180.0
+		process_material.initial_velocity_min = 2.0
+		process_material.initial_velocity_max = 5.5 if effect_id == "sky_balloon" else 3.8
+		process_material.gravity = Vector3(0.0, -4.5, 0.0)
+		process_material.scale_min = 0.07
+		process_material.scale_max = 0.16
+		particles.process_material = process_material
+		var confetti_mesh := BoxMesh.new()
+		confetti_mesh.size = Vector3(0.12, 0.045, 0.025)
+		particles.draw_pass_1 = confetti_mesh
+		effect_root.add_child(particles)
+		particles.emitting = true
+	if effect_id == "sky_balloon":
+		var balloon := MeshInstance3D.new()
+		balloon.name = "RewardBalloon"
+		var balloon_mesh := SphereMesh.new()
+		balloon_mesh.radius = 0.62
+		balloon_mesh.height = 1.35
+		balloon.mesh = balloon_mesh
+		var balloon_material := StandardMaterial3D.new()
+		balloon_material.albedo_color = Color("#f4c94f")
+		balloon_material.roughness = 0.32
+		balloon.material_override = balloon_material
+		balloon.position = Vector3(0.0, 0.7, 0.0)
+		effect_root.add_child(balloon)
+		var string_mesh := MeshInstance3D.new()
+		var rope := CylinderMesh.new()
+		rope.top_radius = 0.012
+		rope.bottom_radius = 0.012
+		rope.height = 1.5
+		string_mesh.mesh = rope
+		var rope_material := StandardMaterial3D.new()
+		rope_material.albedo_color = Color("#eee6d0")
+		string_mesh.material_override = rope_material
+		string_mesh.position = Vector3(0.0, -0.15, 0.0)
+		effect_root.add_child(string_mesh)
+		var tween := create_tween()
+		tween.tween_property(balloon, "position:y", 6.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(string_mesh, "position:y", 5.15, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.tween_callback(effect_root.queue_free).set_delay(1.0)
+	elif effect_id == "loud_whistle":
+		var pulse := GPUParticles3D.new()
+		pulse.name = "LoudWhistlePulse"
+		pulse.amount = 18
+		pulse.lifetime = 0.9
+		pulse.one_shot = true
+		pulse.explosiveness = 1.0
+		var pulse_material := ParticleProcessMaterial.new()
+		pulse_material.direction = Vector3.UP
+		pulse_material.spread = 180.0
+		pulse_material.initial_velocity_min = 1.0
+		pulse_material.initial_velocity_max = 2.5
+		pulse_material.gravity = Vector3.ZERO
+		pulse_material.scale_min = 0.04
+		pulse_material.scale_max = 0.08
+		pulse.process_material = pulse_material
+		var pulse_mesh := SphereMesh.new()
+		pulse_mesh.radius = 0.045
+		pulse_mesh.height = 0.09
+		pulse.draw_pass_1 = pulse_mesh
+		effect_root.add_child(pulse)
+		pulse.emitting = true
+	var cleanup := get_tree().create_timer(4.5)
+	cleanup.timeout.connect(func():
+		if is_instance_valid(effect_root):
+			effect_root.queue_free()
+	)
 
 func _fire_weapon() -> void:
 	if not round_active or finished or (round_phase != "hunt" and round_phase != "escape"):
