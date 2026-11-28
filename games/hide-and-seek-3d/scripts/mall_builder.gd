@@ -17,6 +17,7 @@ func build(map_id: String = "mall_abandoned") -> void:
 	_build_props()
 	_build_overgrowth()
 	_build_atmosphere_details()
+	_build_otkat_visual_upgrade()
 	_apply_map_variant(map_id)
 
 func _material(color: Color, roughness: float = 0.88, metallic: float = 0.0) -> StandardMaterial3D:
@@ -386,3 +387,68 @@ func _add_emergency_lights(light_color: Color) -> void:
 		light.omni_range = 9.0
 		light.shadow_enabled = false
 		add_child(light)
+
+
+func _build_otkat_visual_upgrade() -> void:
+	# High-impact art pass: neon storefronts, glossy atrium accents and readable mall landmarks.
+	var gold := _material(Color("#f2c64f"), 0.34, 0.24)
+	var purple := _material(Color("#8d48c7"), 0.32, 0.12)
+	var cyan := _material(Color("#38cbd0"), 0.28, 0.18)
+	var glass := _material(Color(0.13, 0.22, 0.29, 0.52), 0.16, 0.3)
+	var upholstery := _material(Color("#59445f"), 0.86)
+	var leaf := _material(Color("#355b43"), 0.92)
+	var planter := _material(Color("#45484a"), 0.62, 0.18)
+
+	# Upper gallery fascia and balcony rails frame the atrium. These are visual scenery,
+	# not falsely presented as walkable navigation.
+	for side in [-1.0, 1.0]:
+		_box("UpperGalleryFascia", Vector3(20.0, 0.38, 0.7), Vector3(side * 20.0, 5.85, 0.0), dark_material(), false)
+		_box("UpperGalleryNeonTrim", Vector3(20.0, 0.075, 0.12), Vector3(side * 20.0, 5.58, -0.38), cyan if side < 0 else purple, false)
+		for z in [-15.0, -5.0, 5.0, 15.0]:
+			_box("GalleryBalustradePost", Vector3(0.12, 1.05, 0.12), Vector3(side * 20.0, 6.35, z), gold, false)
+		_box("GalleryHandrail", Vector3(0.14, 0.14, 38.0), Vector3(side * 20.0, 6.9, 0.0), gold, false)
+
+	# Brighter shop portals with luminous sign bands and window display blocks.
+	var shop_colors := [purple, cyan, gold, purple, cyan, gold]
+	var shop_titles := ["PLAY MORE", "FASHION", "TECH", "ARCADE", "DRINKS", "OTKAT STORE"]
+	var index := 0
+	for side in [-1.0, 1.0]:
+		for z in [-15.0, -1.0, 13.0]:
+			var x := side * 27.1
+			var accent: Material = shop_colors[index]
+			_box("StorefrontGlassPanel", Vector3(0.10, 3.2, 7.4), Vector3(x, 2.45, z), glass, false)
+			_box("StorefrontSignGlow", Vector3(0.22, 0.62, 7.6), Vector3(x - side * 0.16, 4.55, z), accent, false)
+			_add_sign_text(shop_titles[index], Vector3(x - side * 0.32, 4.48, z), PI * 0.5 * side, Color("#fff0b0"))
+			for display_z in [-2.2, 0.0, 2.2]:
+				_box("ShopDisplayPedestal", Vector3(0.9, 0.16, 0.85), Vector3(x - side * 0.8, 0.45, z + display_z), gold if index % 2 == 0 else cyan, false)
+				_box("ShopDisplayObject", Vector3(0.48, 0.85, 0.42), Vector3(x - side * 0.8, 0.92, z + display_z), upholstery, false)
+			index += 1
+
+	# Seating islands, large planters and accent lamps give the open atrium a lived-in scale.
+	for point in [Vector3(-10.0, 0.0, 10.0), Vector3(10.0, 0.0, -10.0), Vector3(-17.0, 0.0, 2.0), Vector3(17.0, 0.0, -2.0)]:
+		_box("MallSofaBase", Vector3(3.0, 0.48, 1.0), point + Vector3(0, 0.48, 0), upholstery, false)
+		_box("MallSofaBack", Vector3(3.0, 1.0, 0.28), point + Vector3(0, 1.12, 0.36), upholstery, false)
+		_box("SofaArmLeft", Vector3(0.3, 0.75, 1.0), point + Vector3(-1.35, 0.72, 0), gold, false)
+		_box("SofaArmRight", Vector3(0.3, 0.75, 1.0), point + Vector3(1.35, 0.72, 0), gold, false)
+
+	for point in [Vector3(-14.0, 0.0, 8.0), Vector3(14.0, 0.0, -8.0), Vector3(-5.0, 0.0, -15.0), Vector3(5.0, 0.0, 15.0)]:
+		_cylinder("AtriumPlanter", 0.95, 0.55, point + Vector3(0, 0.28, 0), planter)
+		for leaf_index in range(5):
+			var angle := TAU * float(leaf_index) / 5.0
+			var stem := _box("PlanterLeaf", Vector3(0.12, 1.55, 0.42), point + Vector3(cos(angle) * 0.42, 1.05, sin(angle) * 0.42), leaf, false)
+			stem.rotation.z = cos(angle) * 0.24
+			stem.rotation.x = sin(angle) * 0.24
+
+	for point in [Vector3(-16.0, 0.0, -8.0), Vector3(16.0, 0.0, 8.0), Vector3(0.0, 0.0, 18.0)]:
+		var lamp := OmniLight3D.new()
+		lamp.name = "AtriumAccentLight"
+		lamp.position = point + Vector3(0, 4.0, 0)
+		lamp.light_color = Color("#d49aff") if point.x < 0 else Color("#ffd45f")
+		lamp.light_energy = 1.25
+		lamp.omni_range = 11.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+
+	# OTKAT identity appears as an in-world sign, not a flat screenshot overlay.
+	_box("OTKATBrandSignBacking", Vector3(8.0, 3.2, 0.24), Vector3(0.0, 5.4, -10.8), dark_material(), false)
+	_add_sign_text("OTKAT  •  PLAY MORE", Vector3(0.0, 5.45, -10.62), 0.0, Color("#f4cf55"))
