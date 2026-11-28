@@ -48,6 +48,7 @@ var mall: AbandonedMallBuilder
 var extraction_area: Area3D
 var total_wins := 0
 var total_losses := 0
+var dev_test_points := 0
 var achievements: Array[String] = []
 var selected_weapon_id := "ap_scout"
 var selected_map_id := "mall_abandoned"
@@ -443,6 +444,16 @@ func _send_chat_from_input(_submitted_text: String = "") -> void:
 	var message := chat_input.text.strip_edges()
 	if message.is_empty():
 		return
+	if message.begins_with("/"):
+		if _can_use_dev_commands():
+			_on_chat_message_received("РАЗРАБОТЧИК", message)
+			var result := _execute_dev_command(message)
+			_on_chat_message_received("СИСТЕМА", result)
+		else:
+			_on_chat_message_received("СИСТЕМА", "Команды разработчика доступны только в отладочной сборке и ведущему комнаты.")
+		_play_game_sound("chat")
+		chat_input.clear()
+		return
 	friends_network.send_chat_message(message)
 	_play_game_sound("chat")
 	chat_input.clear()
@@ -746,6 +757,7 @@ func _load_profile_stats() -> void:
 	if config.load("user://otkat_hide_seek_profile.cfg") == OK:
 		total_wins = int(config.get_value("stats", "wins", 0))
 		total_losses = int(config.get_value("stats", "losses", 0))
+		dev_test_points = maxi(0, int(config.get_value("stats", "dev_test_points", 0)))
 		achievements.clear()
 		for achievement_id in config.get_value("stats", "achievements", []):
 			achievements.append(str(achievement_id))
@@ -771,6 +783,7 @@ func _save_profile_stats() -> void:
 	var config := ConfigFile.new()
 	config.set_value("stats", "wins", total_wins)
 	config.set_value("stats", "losses", total_losses)
+	config.set_value("stats", "dev_test_points", dev_test_points)
 	config.set_value("stats", "achievements", achievements)
 	config.set_value("loadout", "weapon", selected_weapon_id)
 	config.set_value("settings", "difficulty", difficulty_index)
@@ -790,8 +803,8 @@ func _show_profile() -> void:
 			achievement_text += ", " + unlocked_names[i]
 	_show_screen(
 		"ПРОФИЛЬ ВЫЖИВШЕГО",
-		"Победы: %d\nПоражения: %d\nКредиты: %d\nОружие открыто: %d\nСкины оружия: %d\nОблики персонажа: %d\nДостижения: %d\n%s\n\nВыбранное оружие: %s" % [
-			total_wins, total_losses, inventory.credits, inventory.owned_weapons.size(),
+		"Победы: %d\nПоражения: %d\nКредиты: %d\nТестовые очки: %d\nОружие открыто: %d\nСкины оружия: %d\nОблики персонажа: %d\nДостижения: %d\n%s\n\nВыбранное оружие: %s" % [
+			total_wins, total_losses, inventory.credits, dev_test_points, inventory.owned_weapons.size(),
 			inventory.owned_skins.size(), inventory.owned_character_skins.size(), achievements.size(), achievement_text, selected_weapon_id
 		],
 		[{"text": "НАЗАД", "action": Callable(self, "_build_main_menu")}]
