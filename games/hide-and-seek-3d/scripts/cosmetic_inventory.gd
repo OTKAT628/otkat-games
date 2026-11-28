@@ -7,6 +7,8 @@ const SAVE_PATH := "user://otkat_hide_seek_inventory.json"
 var owned_weapons: Array[String] = []
 var owned_skins: Array[String] = []
 var equipped_skins: Dictionary = {}
+var owned_character_skins: Array[String] = []
+var equipped_character_skin: String = "survivor_default"
 var credits: int = 0
 
 func _init() -> void:
@@ -38,6 +40,21 @@ func equip_skin(weapon_id: String, skin_id: String) -> bool:
 func get_equipped_skin(weapon_id: String) -> String:
 	return str(equipped_skins.get(weapon_id, ""))
 
+func owns_character_skin(skin_id: String) -> bool:
+	return owned_character_skins.has(skin_id)
+
+func unlock_character_skin(skin_id: String) -> void:
+	if not owns_character_skin(skin_id):
+		owned_character_skins.append(skin_id)
+		save_inventory()
+
+func equip_character_skin(skin_id: String) -> bool:
+	if not owns_character_skin(skin_id):
+		return false
+	equipped_character_skin = skin_id
+	save_inventory()
+	return true
+
 func add_credits(amount: int) -> void:
 	credits = maxi(0, credits + amount)
 	save_inventory()
@@ -51,11 +68,13 @@ func spend_credits(amount: int) -> bool:
 
 func save_inventory() -> void:
 	var payload := {
-		"version": 1,
+		"version": 2,
 		"credits": credits,
 		"owned_weapons": owned_weapons,
 		"owned_skins": owned_skins,
-		"equipped_skins": equipped_skins
+		"equipped_skins": equipped_skins,
+		"owned_character_skins": owned_character_skins,
+		"equipped_character_skin": equipped_character_skin
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -78,3 +97,11 @@ func load_inventory() -> void:
 	for item in parsed.get("owned_skins", []):
 		owned_skins.append(str(item))
 	equipped_skins = parsed.get("equipped_skins", {}).duplicate(true)
+	owned_character_skins.clear()
+	for item in parsed.get("owned_character_skins", []):
+		owned_character_skins.append(str(item))
+	equipped_character_skin = str(parsed.get("equipped_character_skin", "survivor_default"))
+	if not owned_character_skins.has("survivor_default"):
+		owned_character_skins.append("survivor_default")
+	if not owned_character_skins.has(equipped_character_skin):
+		equipped_character_skin = "survivor_default"
