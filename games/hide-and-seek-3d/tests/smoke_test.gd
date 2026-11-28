@@ -16,6 +16,16 @@ func _run_smoke_test() -> void:
 	if game.player == null or game.hunter == null or game.mall == null:
 		_fail("Game did not create player, hunter and mall.")
 		return
+	if not is_instance_valid(game.screen_layer):
+		_fail("Main menu did not initialize.")
+		return
+	var visual_script = load("res://scripts/weapon_visual.gd")
+	var skin_visual = visual_script.new()
+	var candy_finish: Dictionary = skin_visual._finish_for_skin("ca_popper_candy")
+	var veil_finish: Dictionary = skin_visual._finish_for_skin("my_reliquary_veil")
+	if candy_finish.get("base", "") != "#a84f82" or veil_finish.get("base", "") != "#46345e":
+		_fail("Weapon skins did not resolve to their distinct visual finishes.")
+		return
 	if game.mall.disguise_points.size() < 20:
 		_fail("Mall did not create enough disguise points.")
 		return
