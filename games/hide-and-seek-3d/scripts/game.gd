@@ -63,6 +63,8 @@ var stamina_label: Label
 var screen_layer: CanvasLayer
 var friends_network: OtkatFriendsNetwork
 var friends_address_input: LineEdit
+var friends_room_name_input: LineEdit
+var friends_password_input: LineEdit
 var friends_port_input: LineEdit
 var friends_status_label: Label
 
@@ -365,10 +367,25 @@ func _show_friends_menu() -> void:
 	title.add_theme_color_override("font_color", Color("#f3d16b"))
 	column.add_child(title)
 	var help := Label.new()
-	help.text = "Создай комнату или подключись к другу. Порт по умолчанию: 24560 (UDP). В одной комнате до 12 игроков. В одной Wi-Fi сети укажи локальный IP хоста. Для игры через интернет хосту может потребоваться проброс UDP-порта 24560 на роутере."
+	help.text = "Создай комнату или подключись к другу по IP, названию и паролю. До 12 игроков. В одной Wi-Fi сети укажи локальный IP хоста. Для интернета может понадобиться проброс UDP-порта 24560 на роутере."
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.add_theme_font_size_override("font_size", 14)
 	column.add_child(help)
+	var room_label := Label.new()
+	room_label.text = "НАЗВАНИЕ КОМНАТЫ"
+	column.add_child(room_label)
+	friends_room_name_input = LineEdit.new()
+	friends_room_name_input.text = "OTKAT Room"
+	friends_room_name_input.custom_minimum_size.y = 42
+	column.add_child(friends_room_name_input)
+	var password_label := Label.new()
+	password_label.text = "ПАРОЛЬ КОМНАТЫ"
+	column.add_child(password_label)
+	friends_password_input = LineEdit.new()
+	friends_password_input.placeholder_text = "Пароль (можно оставить пустым)"
+	friends_password_input.secret = true
+	friends_password_input.custom_minimum_size.y = 42
+	column.add_child(friends_password_input)
 	var address_label := Label.new()
 	address_label.text = "IP-АДРЕС ХОСТА (для подключения)"
 	column.add_child(address_label)
@@ -385,7 +402,7 @@ func _show_friends_menu() -> void:
 	friends_port_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 	column.add_child(friends_port_input)
 	friends_status_label = Label.new()
-	friends_status_label.text = "Не подключено. Интернет-релей и автоматические коды приглашения пока не подключены."
+	friends_status_label.text = "Не подключено. Комнаты работают по IP и UDP; интернет-релей пока не подключён."
 	friends_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	friends_status_label.add_theme_color_override("font_color", Color("#d9bd78"))
 	column.add_child(friends_status_label)
@@ -420,12 +437,12 @@ func _parse_friends_port() -> int:
 	return clampi(value, 1024, 65535)
 
 func _host_friends_room() -> void:
-	friends_network.host_room(_parse_friends_port())
+	friends_network.host_room(_parse_friends_port(), friends_room_name_input.text, friends_password_input.text)
 
 func _join_friends_room() -> void:
 	if not is_instance_valid(friends_address_input):
 		return
-	friends_network.join_room(friends_address_input.text, _parse_friends_port())
+	friends_network.join_room(friends_address_input.text, _parse_friends_port(), friends_room_name_input.text, friends_password_input.text)
 
 func _leave_friends_room() -> void:
 	friends_network.leave_room()
