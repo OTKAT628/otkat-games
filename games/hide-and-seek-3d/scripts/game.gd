@@ -211,6 +211,18 @@ func _build_hud() -> void:
 	hud_style.content_margin_bottom = 8
 	panel.add_theme_stylebox_override("panel", hud_style)
 	layer.add_child(panel)
+
+	var mobile_pause := Button.new()
+	mobile_pause.name = "MobilePauseButton"
+	mobile_pause.text = "ПАУЗА"
+	mobile_pause.custom_minimum_size = Vector2(92, 46)
+	mobile_pause.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	mobile_pause.position = Vector2(-106, 14)
+	mobile_pause.add_theme_font_size_override("font_size", 14)
+	mobile_pause.pressed.connect(_pause_round)
+	mobile_pause.visible = OS.has_feature("mobile")
+	layer.add_child(mobile_pause)
+
 	var column := VBoxContainer.new()
 	panel.add_child(column)
 
