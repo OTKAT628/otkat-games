@@ -7,7 +7,7 @@ var rng := RandomNumberGenerator.new()
 var exit_gate_visual: MeshInstance3D
 var exit_gate_body: StaticBody3D
 
-func build() -> void:
+func build(map_id: String = "mall_abandoned") -> void:
 	rng.seed = 6282026
 	_build_lighting()
 	_build_shell()
@@ -17,6 +17,7 @@ func build() -> void:
 	_build_props()
 	_build_overgrowth()
 	_build_atmosphere_details()
+	_apply_map_variant(map_id)
 
 func _material(color: Color, roughness: float = 0.88, metallic: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -343,3 +344,45 @@ func _build_atmosphere_details() -> void:
 	for i in range(5):
 		var beam := _box("FallenCeilingFrame", Vector3(rng.randf_range(2.5, 5.5), 0.12, 0.16), Vector3(rng.randf_range(-25.0, 25.0), rng.randf_range(0.5, 2.2), rng.randf_range(-20.0, 20.0)), dirty_metal, false)
 		beam.rotation.z = rng.randf_range(-0.7, 0.7)
+
+func _apply_map_variant(map_id: String) -> void:
+	var world := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world == null or world.environment == null:
+		return
+	match map_id:
+		"mall_blackout":
+			world.environment.background_color = Color("#070b12")
+			world.environment.ambient_light_color = Color("#31404b")
+			world.environment.ambient_light_energy = 0.22
+			world.environment.fog_light_color = Color("#182631")
+			world.environment.fog_density = 0.022
+			for child in get_children():
+				if child is DirectionalLight3D:
+					child.light_energy = 0.12
+				elif child is OmniLight3D:
+					child.light_energy = 0.24
+			_add_emergency_lights(Color("#df654c"))
+		"mall_neon":
+			world.environment.background_color = Color("#090b19")
+			world.environment.ambient_light_color = Color("#53617f")
+			world.environment.ambient_light_energy = 0.48
+			world.environment.fog_light_color = Color("#20234b")
+			world.environment.fog_density = 0.016
+			for child in get_children():
+				if child is DirectionalLight3D:
+					child.light_energy = 0.24
+				elif child is OmniLight3D:
+					child.light_color = Color("#54dce3") if int(child.position.x) % 2 == 0 else Color("#a56bda")
+					child.light_energy = 0.78
+			_add_emergency_lights(Color("#56e4df"))
+
+func _add_emergency_lights(light_color: Color) -> void:
+	for point in [Vector3(-20, 3.2, -8), Vector3(20, 3.2, -8), Vector3(-20, 3.2, 10), Vector3(20, 3.2, 10)]:
+		var light := OmniLight3D.new()
+		light.name = "MapVariantEmergencyLight"
+		light.position = point
+		light.light_color = light_color
+		light.light_energy = 1.55
+		light.omni_range = 9.0
+		light.shadow_enabled = false
+		add_child(light)
