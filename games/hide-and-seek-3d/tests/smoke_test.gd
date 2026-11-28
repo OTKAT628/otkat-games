@@ -131,6 +131,9 @@ func _run_smoke_test() -> void:
 	if not game.finished or not game.achievements.has("hunter_slayer") or not game.achievements.has("first_win"):
 		_fail("Hunter defeat did not unlock achievements and finish the match.")
 		return
+	if game.mall.exit_gate_visual.visible or game.mall.exit_gate_body.collision_layer != 0:
+		_fail("Defeating the hunter did not open the extraction gate.")
+		return
 	if game.total_wins != previous_wins + 1 or game.inventory.credits < 100:
 		_fail("Victory reward and profile progression were not saved.")
 		return
