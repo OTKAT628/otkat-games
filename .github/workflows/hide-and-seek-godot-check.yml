@@ -1,0 +1,55 @@
+name: OTKAT Hide & Seek Godot Smoke Test
+
+on:
+  pull_request:
+    paths:
+      - "games/hide-and-seek-3d/**"
+      - ".github/workflows/hide-and-seek-godot-check.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  godot-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Verify engine version
+        run: godot --version
+
+      - name: Import project and parse scripts
+        run: godot --headless --path games/hide-and-seek-3d --editor --quit
+
+      - name: Run gameplay smoke tests
+        run: godot --headless --path games/hide-and-seek-3d --script res://tests/smoke_test.gd
+
+      - name: Install virtual display for screenshots
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Capture main menu and gameplay frames
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a godot --path games/hide-and-seek-3d --script res://tests/capture_screenshots.gd
+
+      - name: Upload game screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: otkat-hide-and-seek-screenshots
+          path: /tmp/otkat-hide-seek-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Launch main scene headlessly
+        run: godot --headless --path games/hide-and-seek-3d --quit-after 5
