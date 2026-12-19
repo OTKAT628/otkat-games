@@ -242,7 +242,7 @@ class MainActivity : Activity() {
             imageReader?.close()
             imageReader = jpeg
             jpeg.setOnImageAvailableListener({ reader ->
-                val image = reader.acquireNextImage() ?: return@setOnImageAvailableListener
+                val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
                 val bytes = image.planes[0].buffer.let { buffer -> ByteArray(buffer.remaining()).also(buffer::get) }
                 image.close()
                 saveCapture(bytes)
@@ -290,6 +290,7 @@ class MainActivity : Activity() {
             val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
                 addTarget(reader.surface)
                 set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+                set(CaptureRequest.JPEG_ORIENTATION, jpegOrientation())
                 if (manualSensor && isoRange != null && exposureRange != null) {
                     set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
                     set(CaptureRequest.SENSOR_SENSITIVITY, selectedIso.coerceIn(isoRange!!.lower, isoRange!!.upper))
@@ -307,31 +308,63 @@ class MainActivity : Activity() {
     }
 
     private fun saveCapture(bytes: ByteArray) {
+        var bitmap: Bitmap? = null
+        var filtered: Bitmap? = null
         try {
-            val original = insertJpeg("OTKAT_${System.currentTimeMillis()}.jpg", bytes)
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            val filtered = applyLook(bitmap, selectedLook)
+            val stamp = System.currentTimeMillis()
+            insertJpeg("OTKAT_$stamp.jpg", bytes)
+            if (selectedLook == "Natural") {
+                runOnUiThread { status.text = "Original photo saved" }
+                return
+            }
+            bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                ?: throw IllegalStateException("Camera returned an unreadable JPEG")
+            filtered = applyLook(bitmap, selectedLook)
             val output = java.io.ByteArrayOutputStream()
             filtered.compress(Bitmap.CompressFormat.JPEG, 94, output)
-            val edited = insertJpeg("OTKAT_${selectedLook.replace(" ", "_")}_${System.currentTimeMillis()}.jpg", output.toByteArray())
-            runOnUiThread { status.text = "Saved original + ${selectedLook} look" }
-            bitmap.recycle()
-            if (filtered !== bitmap) filtered.recycle()
+            insertJpeg("OTKAT_${selectedLook.replace(" ", "_")}_$stamp.jpg", output.toByteArray())
+            runOnUiThread { status.text = "Saved original + ${selectedLook} copy" }
         } catch (e: Exception) {
             runOnUiThread { status.text = "Save failed: ${e.message}" }
+        } finally {
+            if (filtered != null && filtered !== bitmap && !filtered.isRecycled) filtered.recycle()
+            if (bitmap != null && !bitmap.isRecycled) bitmap.recycle()
         }
     }
 
-    private fun insertJpeg(name: String, bytes: ByteArray): android.net.Uri? {
+    private fun insertJpeg(name: String, bytes: ByteArray): android.net.Uri {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
             if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/OTKAT Pro Camera")
         }
-        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
-        val stream: OutputStream = contentResolver.openOutputStream(uri) ?: return null
-        stream.use { it.write(bytes) }
-        return uri
+        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("Could not create photo in gallery")
+        try {
+            val stream: OutputStream = contentResolver.openOutputStream(uri)
+                ?: throw IllegalStateException("Could not open photo output stream")
+            stream.use { it.write(bytes) }
+            return uri
+        } catch (e: Exception) {
+            contentResolver.delete(uri, null, null)
+            throw e
+        }
+    }
+
+    private fun jpegOrientation(): Int {
+        val sensorOrientation = characteristics?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
+        val displayDegrees = when (windowManager.defaultDisplay.rotation) {
+            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
+            Surface.ROTATION_270 -> 270
+            else -> 0
+        }
+        val facing = characteristics?.get(CameraCharacteristics.LENS_FACING)
+        return if (facing == CameraCharacteristics.LENS_FACING_FRONT) {
+            (sensorOrientation + displayDegrees) % 360
+        } else {
+            (sensorOrientation - displayDegrees + 360) % 360
+        }
     }
 
     private fun applyLook(source: Bitmap, look: String): Bitmap {
