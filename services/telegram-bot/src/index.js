@@ -16,7 +16,7 @@ function findProduct(products, query) {
   if (!q) return null;
   return products.find((p) => normalize(p.id) === q)
     || products.find((p) => normalize(p.name) === q)
-    || products.find((p) => normalize(p.name).includes(q) || normalize(p.id).includes(q));
+    || products.find((p) => normalize(p.name).includes(q) || normalize(p.id).includes(q)) || null;
 }
 
 function productStatus(product) {
