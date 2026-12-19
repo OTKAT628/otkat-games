@@ -201,14 +201,14 @@ class MainActivity : Activity() {
             manualSensor = caps.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR)
             isoRange = if (manualSensor) chars.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE) else null
             exposureRange = if (manualSensor) chars.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE) else null
-            val focal = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE焦) // placeholder
+            val focalLengths = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.joinToString(", ") { "%.1fmm".format(it) } ?: "focal length unknown"
             selectedIso = isoRange?.lower ?: 100
             selectedExposureNs = exposureRange?.lower?.coerceAtLeast(1_000_000L) ?: 10_000_000L
             isoSeek.isEnabled = isoRange != null
             exposureSeek.isEnabled = exposureRange != null
             isoLabel.text = if (isoRange != null) "ISO  $selectedIso — ${isoRange!!.lower}–${isoRange!!.upper}" else "ISO  Not supported by this camera"
             exposureLabel.text = if (exposureRange != null) "Shutter  ${formatExposure(selectedExposureNs)}" else "Shutter  Not supported by this camera"
-            status.text = "Camera ${cameraIndex + 1}/${cameraIds.size} • ${if (manualSensor) "Manual sensor supported" else "Auto exposure only"}"
+            status.text = "Camera ${cameraIndex + 1}/${cameraIds.size} • ${if (manualSensor) "Manual sensor supported" else "Auto exposure only"} • $focalLengths"
             cameraManager.openCamera(id, object : CameraDevice.StateCallback() {
                 override fun onOpened(camera: CameraDevice) {
                     device = camera
