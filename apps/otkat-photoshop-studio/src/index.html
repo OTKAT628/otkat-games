@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111116">
+  <title>OTKAT Photoshop Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="OTKAT Photoshop Studio"><span class="brand-mark">O</span><span>OTKAT <b>PHOTOSHOP STUDIO</b><small>Raster image editor</small></span></a>
+    <div class="top-actions">
+      <button id="newDoc" class="quiet">Новый</button>
+      <button id="openFile" class="quiet">Импорт</button>
+      <button id="undo" class="quiet" title="Отменить (Ctrl+Z)">↶</button>
+      <button id="redo" class="quiet" title="Повторить (Ctrl+Y)">↷</button>
+      <button id="export" class="primary">Экспорт PNG</button>
+      <input id="fileInput" type="file" accept="image/*" hidden>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="tools-panel">
+      <div class="panel-label">ИНСТРУМЕНТЫ</div>
+      <div class="tool-grid">
+        <button class="tool active" data-tool="brush" title="Кисть (B)">✎<span>Кисть</span></button>
+        <button class="tool" data-tool="eraser" title="Ластик (E)">⌫<span>Ластик</span></button>
+        <button class="tool" data-tool="fill" title="Заливка (G)">▨<span>Заливка</span></button>
+        <button class="tool" data-tool="eyedropper" title="Пипетка (I)">◉<span>Пипетка</span></button>
+        <button class="tool" data-tool="line" title="Линия (L)">／<span>Линия</span></button>
+        <button class="tool" data-tool="rect" title="Прямоугольник (R)">□<span>Фигура</span></button>
+        <button class="tool" data-tool="text" title="Текст (T)">T<span>Текст</span></button>
+        <button class="tool" data-tool="move" title="Перемещение">✥<span>Двигать</span></button>
+      </div>
+      <div class="panel-label settings-label">ПАРАМЕТРЫ</div>
+      <label class="setting">Размер <output id="sizeValue">18 px</output><input id="brushSize" type="range" min="1" max="120" value="18"></label>
+      <label class="setting">Непрозрачность <output id="opacityValue">100%</output><input id="opacity" type="range" min="1" max="100" value="100"></label>
+      <label class="setting">Цвет <input id="color" type="color" value="#f4c542"></label>
+      <div class="swatches" aria-label="Быстрые цвета">
+        <button data-color="#f4c542" style="--sw:#f4c542"></button><button data-color="#a78bfa" style="--sw:#a78bfa"></button><button data-color="#22d3ee" style="--sw:#22d3ee"></button><button data-color="#f8fafc" style="--sw:#f8fafc"></button><button data-color="#111827" style="--sw:#111827"></button><button data-color="#ef4444" style="--sw:#ef4444"></button>
+      </div>
+      <p class="tool-hint" id="toolHint">Рисуйте кистью по холсту.</p>
+    </aside>
+
+    <section class="canvas-area">
+      <div class="canvas-toolbar">
+        <div><span class="live-dot"></span><span id="docName">Без названия</span><span class="muted" id="docDimensions">1000 × 700 px</span></div>
+        <div class="zoom-controls"><button id="zoomOut">−</button><span id="zoomLabel">70%</span><button id="zoomIn">+</button><button id="fit">По размеру</button></div>
+      </div>
+      <div class="canvas-scroll" id="canvasScroll">
+        <div class="checkerboard" id="canvasFrame"><canvas id="artboard" width="1000" height="700"></canvas></div>
+      </div>
+      <footer class="statusbar"><span id="statusMessage">Готово. Изображения обрабатываются локально в браузере.</span><span id="cursorPosition">X: — Y: —</span></footer>
+    </section>
+
+    <aside class="right-panel">
+      <section class="side-section">
+        <div class="section-heading"><span>ЦВЕТ</span><span class="muted">FG</span></div>
+        <div class="color-preview"><div id="colorPreview"></div><span id="hexValue">#F4C542</span></div>
+      </section>
+      <section class="side-section layers-section">
+        <div class="section-heading"><span>СЛОИ</span><button id="addLayer" class="mini-action" title="Добавить слой">＋</button></div>
+        <div id="layersList" class="layers-list"></div>
+        <div class="layer-actions"><button id="layerUp" title="Выше">↑</button><button id="layerDown" title="Ниже">↓</button><button id="deleteLayer" title="Удалить">Удалить</button></div>
+      </section>
+      <section class="side-section help-section">
+        <div class="section-heading">БЫСТРЫЕ КЛАВИШИ</div>
+        <p><kbd>B</kbd> Кисть <kbd>E</kbd> Ластик</p>
+        <p><kbd>G</kbd> Заливка <kbd>I</kbd> Пипетка</p>
+        <p><kbd>Ctrl</kbd> + <kbd>Z</kbd> Отмена</p>
+        <p><kbd>Ctrl</kbd> + <kbd>Y</kbd> Повтор</p>
+      </section>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
