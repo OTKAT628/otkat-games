@@ -1,8 +1,7 @@
 extends Node3D
 
 ## OTKAT: Majestic — original open-world RPG/sandbox prototype.
-## This first slice establishes a navigable district blockout and player controller.
-## Production assets, vehicles, missions and streaming terrain are separate milestones.
+## First slice: navigable district blockout, player controller and follow camera.
 
 const PLAYER_SPEED := 7.0
 const SPRINT_MULTIPLIER := 1.55
@@ -14,9 +13,24 @@ var camera: Camera3D
 var status_label: Label3D
 
 func _ready() -> void:
+    _setup_input()
     _build_world()
     _build_player()
     _build_hud()
+
+func _setup_input() -> void:
+    var bindings := {
+        "move_left": KEY_A,
+        "move_right": KEY_D,
+        "move_forward": KEY_W,
+        "move_back": KEY_S
+    }
+    for action in bindings:
+        if not InputMap.has_action(action):
+            InputMap.add_action(action)
+        var key_event := InputEventKey.new()
+        key_event.physical_keycode = bindings[action]
+        InputMap.action_add_event(action, key_event)
 
 func _build_world() -> void:
     var ground := get_node_or_null("Ground") as StaticBody3D
@@ -29,16 +43,12 @@ func _build_world() -> void:
         material.albedo_color = Color(0.12, 0.17, 0.19)
         material.roughness = 0.95
         mesh.material_override = material
-        var shape := BoxShape3D.new()
-        shape.size = Vector3(WORLD_SIZE, 1.0, WORLD_SIZE)
-        (ground.get_node("Collision") as CollisionShape3D).shape = shape
-        ground.position.y = -0.55
-    # Original city blockout: streets, varied building silhouettes and a plaza.
+    # Original district blockout: streets, varied silhouettes and a central plaza.
     for x in range(-4, 5):
         for z in range(-4, 5):
             if abs(x) <= 1 or abs(z) <= 1:
                 continue
-            var height := 8.0 + float((abs(x * 13 + z * 7) % 8)) * 2.2
+            var height := 8.0 + float(abs(x * 13 + z * 7) % 8) * 2.2
             _make_building(Vector3(x * 19.0, height * 0.5, z * 19.0), Vector3(11.0, height, 11.0), (x + z) % 3)
     _make_building(Vector3(-25, 4, -10), Vector3(18, 8, 22), 1)
     _make_building(Vector3(28, 6, 12), Vector3(16, 12, 18), 2)
@@ -53,7 +63,11 @@ func _make_building(pos: Vector3, size: Vector3, style: int) -> void:
     box.size = size
     mesh_instance.mesh = box
     var material := StandardMaterial3D.new()
-    var colors := [Color(0.20, 0.25, 0.32), Color(0.31, 0.24, 0.22), Color(0.17, 0.28, 0.31)]
+    var colors: Array[Color] = [
+        Color(0.20, 0.25, 0.32),
+        Color(0.31, 0.24, 0.22),
+        Color(0.17, 0.28, 0.31)
+    ]
     material.albedo_color = colors[posmod(style, colors.size())]
     material.roughness = 0.78
     mesh_instance.material_override = material
@@ -74,9 +88,9 @@ func _build_player() -> void:
     capsule.height = 1.8
     var visual := MeshInstance3D.new()
     visual.mesh = capsule
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.91, 0.72, 0.48)
-    visual.material_override = mat
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.91, 0.72, 0.48)
+    visual.material_override = material
     player.add_child(visual)
     var collision := CollisionShape3D.new()
     var capsule_shape := CapsuleShape3D.new()
@@ -110,10 +124,10 @@ func _unhandled_input(event: InputEvent) -> void:
         camera_pivot.rotate_x(-event.relative.y * 0.002)
         camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, deg_to_rad(-55), deg_to_rad(35))
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
     if not is_instance_valid(player):
         return
-    var input_vector := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+    var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var direction := (player.transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
     var speed := PLAYER_SPEED
     if Input.is_key_pressed(KEY_SHIFT):
@@ -121,7 +135,7 @@ func _physics_process(_delta: float) -> void:
     player.velocity.x = direction.x * speed
     player.velocity.z = direction.z * speed
     if not player.is_on_floor():
-        player.velocity.y -= 24.0 * _delta
+        player.velocity.y -= 24.0 * delta
     else:
         player.velocity.y = -0.5
     player.move_and_slide()
