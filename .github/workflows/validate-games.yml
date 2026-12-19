@@ -1,11 +1,6 @@
-name: Validate new game lineup
+name: Validate OTKAT informational game catalog
 
 on:
-  push:
-    branches: [feature/new-game-lineup]
-    paths:
-      - "web/**"
-      - ".github/workflows/validate-games.yml"
   pull_request:
     branches: [main]
     paths:
@@ -30,16 +25,22 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
-      - name: Check new game pages and shared engine
+      - name: Check informational game pages only
         run: |
-          for slug in depths swarm kingdoms orbital cozy; do
-            test -s "web/$slug/index.html"
-            grep -q 'data-game="'$slug'"' "web/$slug/index.html"
-            grep -q 'src="../new-games.js"' "web/$slug/index.html"
+          for slug in driftline hide-and-seek survival arena forgotten skyrun racing space magic prehistoric depths swarm kingdoms orbital cozy; do
+            file="web/$slug/index.html"
+            test -s "$file"
+            grep -q '<h1' "$file"
+            grep -q 'В разработке' "$file"
+            if grep -Eqi '<canvas|<script|<iframe|Играть в|Запустить игру|data-game=' "$file"; then
+              echo "Playable HTML content found in $file"
+              exit 1
+            fi
           done
-          test -s web/new-games.js
-          grep -q 'Neon Depths' web/games/index.html
-          grep -q 'Last Stand: Swarm' web/games/index.html
-          grep -q 'Tiny Kingdoms' web/games/index.html
-          grep -q 'Orbital Rush' web/games/index.html
-          grep -q 'Cozy Valley' web/games/index.html
+          test ! -e web/prototype-3d/index.html
+          if grep -Eqi '105 браузерных игр|105 игровых записей|мини-игр|browser-source.zip' web/games/index.html web/downloads/index.html; then
+            echo "Legacy mini-game catalog or browser ZIP link remains"
+            exit 1
+          fi
+          grep -q 'OTKAT GAME DATABASE' web/games/index.html
+          grep -q 'Каталог игр' web/games/index.html
