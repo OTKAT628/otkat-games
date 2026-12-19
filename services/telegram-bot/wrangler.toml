@@ -1,0 +1,9 @@
+name = "otkat-telegram-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-19"
+
+[vars]
+MANIFEST_URL = "https://otkat628.github.io/otkat-games/data/products.json"
+
+# Configure BOT_TOKEN and WEBHOOK_SECRET as encrypted Worker secrets.
+# Do not put secret values in this file or commit them to Git.
