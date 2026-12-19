@@ -51,6 +51,10 @@ const apps=[
 ["OTKAT Library","Инструмент · библиотека","Каталог цифровых материалов, коллекции, поиск и организация ресурсов.","Web · Windows · Android в перспективе","library"],
 ["OTKAT Engine","Разработка · игровой движок","Инструменты разработки: сцены, ресурсы, компоненты и редактор проектов.","Windows · Linux в перспективе","engine"]
 ];
-document.getElementById("app-grid").innerHTML=apps.map(a=>'<article class="app-card"><span class="category">'+a[1]+'</span><h2>'+a[0]+'</h2><p>'+a[2]+'</p><p class="platforms"><b>Платформы:</b> '+a[3]+'</p><a href="https://github.com/OTKAT628/otkat-games/tree/main/apps">Подробнее о разработке ↗</a></article>').join("");
+document.getElementById("app-grid").innerHTML=apps.map(a=>{
+  const target=a[4]==="photoshop-studio"?"photoshop-studio/":a[4]==="pro-camera"?"../downloads/#app-otkat-pro-camera":"https://github.com/OTKAT628/otkat-games/tree/main/apps";
+  const label=a[4]==="photoshop-studio"?"Открыть тестовую версию ↗":a[4]==="pro-camera"?"Скачать тестовую сборку ↗":"Подробнее о разработке ↗";
+  return '<article class="app-card"><span class="category">'+a[1]+'</span><h2>'+a[0]+'</h2><p>'+a[2]+'</p><p class="platforms"><b>Платформы:</b> '+a[3]+'</p><a href="'+target+'">'+label+'</a></article>';
+}).join("");
 </script>
 </body></html>
