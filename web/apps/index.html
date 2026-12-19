@@ -21,7 +21,7 @@
 <main>
 <section class="hero"><div class="hero-text"><p class="eyebrow">OTKAT · APPLICATIONS</p><h1>Приложения OTKAT.<br><em>Только приложения.</em></h1><p class="intro">Здесь собраны самостоятельные программы и сервисы OTKAT: графические и мультимедийные редакторы, инструменты разработки, камера, AI-продукты и утилиты. Игры и игровые сборники находятся в отдельном каталоге игр.</p></div><div class="hero-visual"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="symbol">O</div><p>CREATE · EDIT · CONNECT</p></div></section>
 <section class="section"><div class="section-title"><div><p class="eyebrow">SOFTWARE DIRECTORY</p><h2>Каталог приложений</h2></div><p>Каждый продукт — отдельная программа со своим назначением.</p></div><div class="app-grid" id="app-grid"></div>
-<div class="app-note">Страницы описания и установочные страницы будут добавляться по мере подготовки каждого продукта. Установочные файлы публикуются только после сборки и проверки. Игры в этом разделе не размещаются.</div></section>
+<div class="app-note">У каждого приложения есть собственная страница с описанием и отдельная страница загрузок. Если установочный файл ещё не готов, это будет прямо указано. Игры в этом разделе не размещаются.</div></section>
 </main>
 <footer><a class="logo" href="../index.html">OTKAT<span>GAMES UNIVERSE</span></a><p>© 2026 OTKAT</p><a href="../games/index.html">Перейти к играм ↗</a></footer>
 <script>
@@ -52,8 +52,8 @@ const apps=[
 ["OTKAT Engine","Разработка · игровой движок","Инструменты разработки: сцены, ресурсы, компоненты и редактор проектов.","Windows · Linux в перспективе","engine"]
 ];
 document.getElementById("app-grid").innerHTML=apps.map(a=>{
-  const target=a[4]==="photoshop-studio"?"photoshop-studio/":a[4]==="pro-camera"?"../downloads/#app-otkat-pro-camera":"https://github.com/OTKAT628/otkat-games/tree/main/apps";
-  const label=a[4]==="photoshop-studio"?"Открыть тестовую версию ↗":a[4]==="pro-camera"?"Скачать тестовую сборку ↗":"Подробнее о разработке ↗";
+  const target=a[4]+"/details/";
+  const label="Подробнее о приложении ↗";
   return '<article class="app-card"><span class="category">'+a[1]+'</span><h2>'+a[0]+'</h2><p>'+a[2]+'</p><p class="platforms"><b>Платформы:</b> '+a[3]+'</p><a href="'+target+'">'+label+'</a></article>';
 }).join("");
 </script>

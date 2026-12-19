@@ -1,0 +1,46 @@
+name: OTKAT Store validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/apps/**"
+      - "web/downloads/**"
+      - "web/data/products.json"
+      - "web/assets/product-pages.*"
+      - ".github/workflows/otkat-store-validation.yml"
+  workflow_dispatch:
+jobs:
+  validate-store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate product page renderer syntax
+        run: node --check web/assets/product-pages.js
+      - name: Validate product manifest and generated pages
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const manifest = JSON.parse(fs.readFileSync('web/data/products.json', 'utf8'));
+          if (manifest.schema_version !== 1) throw new Error('Unsupported manifest schema');
+          if (!Array.isArray(manifest.products) || manifest.products.length === 0) throw new Error('No products');
+          const ids = new Set();
+          for (const product of manifest.products) {
+            if (!product.id || ids.has(product.id)) throw new Error('Missing or duplicate product id: ' + product.id);
+            ids.add(product.id);
+            for (const field of ['name', 'summary', 'status', 'product_url', 'downloads_url']) {
+              if (!product[field]) throw new Error(product.id + ' missing ' + field);
+            }
+            const detail = path.join('web/apps', product.id, 'details/index.html');
+            const downloads = path.join('web/downloads', product.id, 'index.html');
+            if (!fs.existsSync(detail)) throw new Error('Missing product page: ' + detail);
+            if (!fs.existsSync(downloads)) throw new Error('Missing download page: ' + downloads);
+            for (const release of product.releases || []) {
+              if (release.status === 'available' && !release.url) throw new Error('Available release without URL: ' + product.id);
+            }
+          }
+          console.log('Validated ' + manifest.products.length + ' products and their individual pages.');
+          NODE
