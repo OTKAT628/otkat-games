@@ -1,5 +1,7 @@
 name: OTKAT Telegram Bot checks
 on:
+  push:
+    branches: [feature/otkat-telegram-bot-mvp]
   pull_request:
     branches: [main, feature/otkat-store-product-download-pages]
     paths:
