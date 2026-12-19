@@ -1,41 +1,49 @@
-# OTKAT Telegram Bot (MVP)
+# OTKAT Telegram Bot
 
-A free-first Telegram catalogue bot for OTKAT. It reads the shared public product manifest and does not maintain a second product database.
+Free-first Telegram companion for the public OTKAT Store catalogue.
 
-## Included commands
+## Commands
 
-- `/start` — welcome and Store link.
+- `/start`, `/menu` — welcome screen and interactive main menu.
+- `/apps` — applications from the shared product manifest.
+- `/games` — games from the same manifest when entries with category `game` are published.
+- `/search <query>` — search by product ID or name.
+- `/product <id or name>` — status, description, platforms, limitations and product/download links.
+- `/downloads <id or name>` — only release assets explicitly marked `available`.
+- `/about` — information about OTKAT.
+- `/feedback <text>` — currently returns the feedback-channel status; it does not yet forward or store messages.
 - `/help` — command list.
-- `/apps` — app list with product-page links.
-- `/search <query>` — find by product ID or name.
-- `/product <id or name>` — product status, platforms, limitations and links.
-- `/downloads <id or name>` — currently available release assets and dedicated download page.
 
-The bot only exposes releases marked `available` in the shared manifest. Test builds remain labelled as beta/experimental. It does not collect user profiles or store chat history.
+The bot uses inline Telegram buttons and reads the canonical public manifest; it does not maintain a second product database or store chat history.
 
-## Free deployment target
+## Current limitations
 
-Cloudflare Workers free tier is the initial candidate. Free limits and terms can change; check them before deployment. No payment method or paid plan is required by this source code. If free quotas are insufficient, pause or use a local development mode rather than enabling billing.
+- The games section is ready to read `category: "game"` entries, but the public manifest currently contains app/service entries only. It will show a clear not-yet-connected message until game entries are published.
+- Feedback is not yet delivered to an administrator.
+- News broadcasts, subscriptions, admin controls, and user preferences are not implemented in this iteration.
+- This repository code and passing CI do not mean the Worker is deployed or the Telegram webhook is connected.
 
-## Local checks
+## Free deployment
 
-Requires Node.js 20+.
+Cloudflare Workers is the intended first host. Confirm that the account's free plan is sufficient before deploying. Do not enable billing or a paid plan. If the free plan is insufficient, stop and choose another genuinely free option.
+
+Requires Node.js 20+ for local checks:
 
 ```bash
 npm test
 npm run check
 ```
 
-## Configure a Telegram bot
+## Configure and deploy
 
-1. Open [@BotFather](https://t.me/BotFather) in Telegram.
-2. Run `/newbot`, choose a display name and username.
-3. Save the token privately. Never paste it into source code, GitHub issues, or this repository.
-4. Deploy this Worker using Wrangler from this folder.
-5. Add encrypted Worker secrets:
-   - `BOT_TOKEN`
-   - `WEBHOOK_SECRET` (a long random value; use only letters, digits, underscore and hyphen).
-6. Set the webhook URL using Telegram's `setWebhook` method and the secret token header. Example (replace placeholders locally; do not commit the command with real values):
+1. Create the Telegram bot with [@BotFather](https://t.me/BotFather).
+2. Keep the bot token private. If it has ever been pasted into a chat, revoke it with BotFather and use the replacement token.
+3. Deploy this Worker from this directory using Wrangler.
+4. Add encrypted Worker secrets named `BOT_TOKEN` and `WEBHOOK_SECRET`. The latter must be a long random value containing only letters, digits, underscore or hyphen.
+5. Set the Telegram webhook URL to the deployed Worker URL and set Telegram's `secret_token` to the same `WEBHOOK_SECRET`.
+6. Test `/start`, `/menu`, `/apps`, `/games`, `/search`, `/product`, and `/downloads` in Telegram.
+
+Example webhook request (replace placeholders locally; never commit or send real secrets):
 
 ```bash
 curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
@@ -43,11 +51,7 @@ curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
   -d "secret_token=<YOUR_WEBHOOK_SECRET>"
 ```
 
-Telegram then sends updates to the Worker. The Worker validates `X-Telegram-Bot-Api-Secret-Token` before processing messages.
-
-## Deployment outline
-
-Install Wrangler locally with npm, authenticate with Cloudflare, then from this directory:
+Wrangler commands:
 
 ```bash
 npx wrangler secret put BOT_TOKEN
@@ -55,19 +59,4 @@ npx wrangler secret put WEBHOOK_SECRET
 npx wrangler deploy
 ```
 
-Wrangler may ask you to sign in. Do not send credentials to ChatGPT. The account owner performs authentication and secret entry on their own device.
-
-## Configuration
-
-- `MANIFEST_URL` is set in `wrangler.toml` to the OTKAT Pages JSON manifest.
-- Change it only if the canonical catalogue URL changes.
-- The manifest is public data; never add private product notes or credentials to it.
-
-## Security and scope
-
-- Webhook secret validation is mandatory.
-- Bot token is an encrypted deployment secret, never a repository variable.
-- User input is escaped before HTML formatting.
-- No arbitrary file uploads, payments, user tracking, or admin commands in MVP.
-- Bot cannot make private downloads public; it only displays URLs explicitly listed as available.
-- Do not deploy until the shared catalogue manifest is publicly available and its release URLs have been verified.
+Do not put secret values in source files, GitHub, screenshots, or chat messages.
