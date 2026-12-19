@@ -1,0 +1,44 @@
+name: OTKAT Photoshop Studio validation
+
+on:
+  push:
+    branches: [feature/otkat-photoshop-studio]
+    paths:
+      - "apps/otkat-photoshop-studio/**"
+      - ".github/workflows/photoshop-studio.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/otkat-photoshop-studio/**"
+      - ".github/workflows/photoshop-studio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript syntax
+        run: node --check apps/otkat-photoshop-studio/src/app.js
+      - name: Required app files
+        run: |
+          test -s apps/otkat-photoshop-studio/src/index.html
+          test -s apps/otkat-photoshop-studio/src/styles.css
+          test -s apps/otkat-photoshop-studio/src/app.js
+          grep -q 'id="artboard"' apps/otkat-photoshop-studio/src/index.html
+          grep -q 'data-tool="brush"' apps/otkat-photoshop-studio/src/index.html
+          grep -q 'data-tool="eraser"' apps/otkat-photoshop-studio/src/index.html
+          grep -q 'id="layersList"' apps/otkat-photoshop-studio/src/index.html
+      - name: Verify local-only MVP and documentation
+        run: |
+          test -s apps/otkat-photoshop-studio/README.md
+          test -s apps/otkat-photoshop-studio/history/CHANGELOG.md
+          test -s apps/otkat-photoshop-studio/ideas/accepted/PS-001-separate-raster-editor.md
+          test -s apps/otkat-photoshop-studio/architecture/OVERVIEW.md
+          test -s apps/otkat-photoshop-studio/tests/QA.md
