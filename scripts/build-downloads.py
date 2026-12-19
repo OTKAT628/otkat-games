@@ -23,7 +23,7 @@ def make(slug,title,kind):
             add(z,"web/driftline/index.html"); add(z,"web/driftline/garage-3d.js"); add(z,"web/styles.css")
             target="web/driftline/index.html"
         else:
-            add(z,"web/prototype-3d/index.html"); add(z,"web/styles.css")
+            add(z,"archive/browser-prototypes/prototype-3d/index.html"); add(z,"web/styles.css")
             target=f"web/prototype-3d/index.html?game={slug}"
         z.writestr("index.html",launcher(target,title))
         z.writestr("README.txt",f"""{title} — OTKAT browser prototype source package
