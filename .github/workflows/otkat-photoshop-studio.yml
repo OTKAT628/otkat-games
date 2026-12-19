@@ -1,0 +1,28 @@
+name: OTKAT Photoshop Studio validation
+on:
+  pull_request:
+    paths:
+      - "apps/otkat-photoshop-studio/**"
+      - ".github/workflows/otkat-photoshop-studio.yml"
+  push:
+    branches: ["feature/otkat-photoshop-studio"]
+    paths:
+      - "apps/otkat-photoshop-studio/**"
+      - ".github/workflows/otkat-photoshop-studio.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: node --check apps/otkat-photoshop-studio/src/app.js
+      - name: Verify application entry files
+        run: |
+          test -s apps/otkat-photoshop-studio/src/index.html
+          test -s apps/otkat-photoshop-studio/src/styles.css
+          test -s apps/otkat-photoshop-studio/src/app.js
