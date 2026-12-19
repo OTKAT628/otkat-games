@@ -1,0 +1,34 @@
+name: OTKAT Engine CI
+
+on:
+  push:
+    branches: [feature/otkat-engine-foundation]
+    paths:
+      - "engine/**"
+      - ".github/workflows/otkat-engine-ci.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - ".github/workflows/otkat-engine-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: otkat-engine-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dotnet:
+    name: Build engine and starter sample
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore
+        run: dotnet restore engine/OTKAT.Engine.sln
+      - name: Build
+        run: dotnet build engine/OTKAT.Engine.sln --configuration Release --no-restore
