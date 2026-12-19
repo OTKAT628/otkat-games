@@ -1,0 +1,19 @@
+{
+  "name": "OTKAT Roblox Creator Studio",
+  "short_name": "Roblox Creator",
+  "description": "Редактор аватаров, одежды и аксессуаров Roblox",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b13",
+  "theme_color": "#9d83ff",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
