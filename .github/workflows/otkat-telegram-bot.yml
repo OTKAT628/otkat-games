@@ -1,7 +1,7 @@
 name: OTKAT Telegram Bot checks
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/otkat-store-product-download-pages]
     paths:
       - "services/telegram-bot/**"
       - ".github/workflows/otkat-telegram-bot.yml"
