@@ -35,6 +35,8 @@ jobs:
           grep -q 'data-tool="brush"' apps/otkat-photoshop-studio/src/index.html
           grep -q 'data-tool="eraser"' apps/otkat-photoshop-studio/src/index.html
           grep -q 'id="layersList"' apps/otkat-photoshop-studio/src/index.html
+          grep -q 'state.moveSource=source' apps/otkat-photoshop-studio/src/app.js
+          grep -q 'const scale=Math.min(board.width/img.naturalWidth' apps/otkat-photoshop-studio/src/app.js
       - name: Verify local-only MVP and documentation
         run: |
           test -s apps/otkat-photoshop-studio/README.md
