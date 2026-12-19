@@ -38,7 +38,7 @@ jobs:
             fi
           done
           test ! -e web/prototype-3d/index.html
-          if grep -Eqi '105 браузерных игр|105 игровых записей|мини-игр|browser-source.zip' web/games/index.html web/downloads/index.html; then
+          if grep -Eqi '105 браузерных игр|105 игровых записей|browser-source.zip|Играть в 3D-прототип' web/games/index.html web/downloads/index.html; then
             echo "Legacy mini-game catalog or browser ZIP link remains"
             exit 1
           fi
