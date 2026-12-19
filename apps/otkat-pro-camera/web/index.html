@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111318"><link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css"><title>OTKAT Pro Camera</title>
+</head>
+<body>
+  <header><div class="brand"><span class="mark">O</span><div><b>OTKAT</b><small>PRO CAMERA</small></div></div><span id="capability">Checking camera…</span></header>
+  <main>
+    <section class="view">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas" hidden></canvas>
+      <div class="view-label" id="viewLabel">LIVE VIEW</div>
+    </section>
+    <section class="toolbar">
+      <label>Lens<select id="cameraSelect"><option>Default camera</option></select></label>
+      <label>Look<select id="look"><option value="none">Natural</option><option value="warm">Film warm</option><option value="fade">Film fade</option><option value="mono">Monochrome</option><option value="cinema">Cinematic</option><option value="retro">Disposable retro</option></select></label>
+      <button id="capture" class="primary">● Capture</button>
+    </section>
+    <section class="controls">
+      <h2>PRO CONTROLS</h2>
+      <div class="control"><label for="iso">ISO <output id="isoValue">Auto</output></label><input id="iso" type="range" min="50" max="6400" step="50" value="100" disabled><small id="isoHint">Not exposed by this browser/camera</small></div>
+      <div class="control"><label for="shutter">Shutter <output id="shutterValue">Auto</output></label><input id="shutter" type="range" min="1" max="1000" value="100" disabled><small id="shutterHint">Not exposed by this browser/camera</small></div>
+      <div class="control"><label for="zoom">Zoom <output id="zoomValue">1×</output></label><input id="zoom" type="range" min="1" max="4" step=".1" value="1"></div>
+      <p class="notice">Browser cameras do not reliably expose manual ISO or shutter control. These controls are enabled only when the current browser reports support. Use the Android app for Camera2 manual controls.</p>
+    </section>
+    <p id="message" role="status">Allow camera access to begin.</p>
+  </main>
+  <script src="app.js"></script>
+</body></html>
