@@ -2,7 +2,7 @@
 
 Date: 2026-12-19
 Archive branch: docs/otkat-idea-decision-log
-Status of every item below: PROPOSED — not approved for implementation.
+Status: A-001 and A-002 are previously requested user requirements (ACCEPTED); A-003 through A-050 are PROPOSED. All 50 game ideas G-001 through G-050 are PROPOSED — not approved for implementation.
 Rule: every game/application is intended as a standalone product. A mini-game, mode, web page, or demo does not count as a separate game/app.
 
 ## Games (G-001 to G-050)
@@ -112,7 +112,7 @@ Rule: every game/application is intended as a standalone product. A mini-game, m
 50. A-050 — OTKAT Device Manager: device diagnostics, storage overview, backups, and maintenance guidance.
 
 ## Decisions and constraints
-- These 100 are new candidate ideas, not a claim that the user previously requested all 100.
+- The 100-item catalogue combines two previously requested and accepted application requirements (A-001 Creative Studio and A-002 Pro Camera) with 98 new candidate ideas. The 50 game titles are new proposals, not a claim that the user previously requested all 50.
 - The user previously set a larger portfolio target of 150 full standalone games and 50 standalone applications. That historic target is separate from this 100-item suggestion list.
 - The user previously specified that mini-games, HTML pages, demos, and game modes do not count as standalone products.
 - User approval is required before implementing these new candidates. Record each response and preserve rejected ideas.
