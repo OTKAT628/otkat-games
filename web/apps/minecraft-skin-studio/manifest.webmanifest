@@ -1,0 +1,19 @@
+{
+  "name": "OTKAT Minecraft Skin Studio",
+  "short_name": "Minecraft Skins",
+  "description": "Пиксельный редактор Minecraft-скинов",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b12",
+  "theme_color": "#ffd43b",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
