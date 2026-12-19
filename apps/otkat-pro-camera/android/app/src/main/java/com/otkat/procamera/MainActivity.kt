@@ -233,7 +233,12 @@ class MainActivity : Activity() {
             val height = max(480, preview.height)
             texture.setDefaultBufferSize(width, height)
             val previewSurface = Surface(texture)
-            val jpeg = ImageReader.newInstance(1920, 1080, android.graphics.ImageFormat.JPEG, 2)
+            val outputSizes = characteristics?.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+                ?.getOutputSizes(android.graphics.ImageFormat.JPEG)
+            val jpegSize = outputSizes?.minByOrNull { size ->
+                kotlin.math.abs(size.width - 1920) + kotlin.math.abs(size.height - 1080)
+            } ?: android.util.Size(1280, 720)
+            val jpeg = ImageReader.newInstance(jpegSize.width, jpegSize.height, android.graphics.ImageFormat.JPEG, 2)
             imageReader?.close()
             imageReader = jpeg
             jpeg.setOnImageAvailableListener({ reader ->
