@@ -1,0 +1,64 @@
+name: OTKAT Creative Apps and Majestic Checks
+
+on:
+  push:
+    branches:
+      - feature/otkat-creative-apps-and-open-world
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  browser-apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate embedded JavaScript in creative apps
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in web/apps/minecraft-skin-studio/index.html web/apps/roblox-creator-studio/index.html web/apps/avatar-accessories-lab/index.html; do
+            python3 - "$file" <<'PY'
+          import re, sys, pathlib
+          source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", source, re.S | re.I)
+          if not scripts:
+              raise SystemExit(f"No inline script found: {sys.argv[1]}")
+          pathlib.Path("/tmp/otkat-app-check.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+            node --check /tmp/otkat-app-check.js
+          done
+      - name: Check HTML structure
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              pass
+          for path in [
+              "web/apps/minecraft-skin-studio/index.html",
+              "web/apps/roblox-creator-studio/index.html",
+              "web/apps/avatar-accessories-lab/index.html",
+          ]:
+              parser = Check()
+              parser.feed(Path(path).read_text(encoding="utf-8"))
+              parser.close()
+              print("HTML parsed:", path)
+          PY
+
+  majestic-godot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+      - name: Import and validate project
+        run: godot --headless --editor --path games/majestic-world --quit
+      - name: Launch scene headlessly
+        run: godot --headless --path games/majestic-world --quit-after 3
