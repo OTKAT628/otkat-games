@@ -1,0 +1,109 @@
+name: OTKAT parallel project checks
+
+on:
+  push:
+    branches:
+      - feature/otkat-games-unified-platform
+    paths:
+      - "web/**"
+      - "tracker/**"
+      - "android/**"
+      - ".github/workflows/otkat-parallel-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website-check:
+    name: Website validation
+    runs-on: ubuntu-latest
+    concurrency:
+      group: otkat-website-check-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JavaScript
+        run: |
+          find web -name '*.js' -type f -print0 | while IFS= read -r -d '' file; do node --check "$file"; done
+      - name: Validate HTML files are readable
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          files = list(Path("web").rglob("*.html"))
+          if not files:
+              raise SystemExit("No HTML pages found in web/")
+          class Check(HTMLParser):
+              pass
+          for path in files:
+              parser = Check()
+              parser.feed(path.read_text(encoding="utf-8"))
+          print(f"Validated {len(files)} HTML files")
+          PY
+
+  tracker-web-build:
+    name: Tracker web build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: otkat-tracker-web-${{ github.ref }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: tracker/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: tracker/frontend/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript and Vite production build
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OTKAT-Games-Tracker-web-dist
+          path: tracker/frontend/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  tracker-android-build:
+    name: Tracker Android APK build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    concurrency:
+      group: otkat-tracker-android-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install frontend dependencies
+        working-directory: tracker/frontend
+        run: npm install
+      - name: Build frontend
+        working-directory: tracker/frontend
+        run: npm run build
+      - name: Prepare Capacitor Android project
+        working-directory: tracker/frontend
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        working-directory: tracker/frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OTKAT-Games-Tracker-Android-debug
+          path: tracker/frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
