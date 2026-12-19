@@ -7,7 +7,7 @@ Branch: feature/otkat-arcade-world
 Source branch: feature/otkat-majestic-world
 
 ## Rename decision
-- Status: PROPOSED / rename branch prepared.
+- Status: ACCEPTED — user requested the rename; selected working title OTKAT Arcade World.
 - Reason: user says the name Majestic World is already used by another game and requests a different name.
 - Current preferred working title: OTKAT Arcade World.
 - This is a working title pending the user's confirmation; do not rename the published product, package identifiers, or external listings without explicit confirmation.
