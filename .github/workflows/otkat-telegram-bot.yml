@@ -1,0 +1,23 @@
+name: OTKAT Telegram Bot checks
+on:
+  push:
+    branches: [feature/otkat-telegram-bot-mvp]
+  pull_request:
+    branches: [main, feature/otkat-store-product-download-pages]
+    paths:
+      - "services/telegram-bot/**"
+      - ".github/workflows/otkat-telegram-bot.yml"
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check services/telegram-bot/src/index.js
+      - name: Unit tests
+        working-directory: services/telegram-bot
+        run: npm test
