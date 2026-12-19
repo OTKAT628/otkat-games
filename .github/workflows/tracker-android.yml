@@ -1,0 +1,48 @@
+name: Build OTKAT Games Tracker Android APK
+on:
+  push:
+    branches: [feature/otkat-games-tracker]
+    paths:
+      - "tracker/**"
+      - ".github/workflows/tracker-android.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tracker/frontend/package.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install frontend dependencies
+        working-directory: tracker/frontend
+        run: npm install
+      - name: Build web app
+        working-directory: tracker/frontend
+        run: npm run build
+      - name: Add Android platform and sync
+        working-directory: tracker/frontend
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        working-directory: tracker/frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OTKAT-Games-Tracker-Android-debug
+          path: tracker/frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
