@@ -1,4 +1,4 @@
-name: Deploy OTKAT website
+name: Deploy OTKAT informational website
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "web/**"
+      - "scripts/validate-app-games.cjs"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
@@ -24,50 +25,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate application catalog
+        run: node scripts/validate-app-games.cjs
       - name: Validate web JavaScript
         run: |
-          find web -name '*.js' -type f -print0 | while IFS= read -r -d '' file; do node --check "$file"; done
-          python - <<'PY'
-          from html.parser import HTMLParser
-          from pathlib import Path
-          class InlineScripts(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.active = False
-                  self.parts = []
-              def handle_starttag(self, tag, attrs):
-                  if tag == "script" and not dict(attrs).get("src"):
-                      self.active = True
-              def handle_endtag(self, tag):
-                  if tag == "script":
-                      self.active = False
-              def handle_data(self, data):
-                  if self.active:
-                      self.parts.append(data)
-          parser = InlineScripts()
-          parser.feed(Path("web/driftline/index.html").read_text(encoding="utf-8"))
-          Path("/tmp/driftline-inline.js").write_text("\n".join(parser.parts), encoding="utf-8")
-          PY
-          node --check /tmp/driftline-inline.js
-      - name: Build per-game browser source downloads
-        run: python scripts/build-downloads.py
-
-      - name: Install Playwright for in-game screenshots
+          find web -name '*.js' -type f -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+          done
+      - name: Verify game pages are informational only
         run: |
-          python -m pip install playwright
-          python -m playwright install --with-deps chromium
-
-      - name: Capture screenshots from running browser prototypes
-        run: |
-          python -m http.server 4173 --directory web >/tmp/otkat-http.log 2>&1 &
-          echo $! >/tmp/otkat-http.pid
-          sleep 2
-          python scripts/capture-screenshots.py
-
+          for slug in driftline hide-and-seek survival arena forgotten skyrun racing space magic prehistoric depths swarm kingdoms orbital cozy; do
+            file="web/$slug/index.html"
+            test -s "$file"
+            grep -q '<h1' "$file"
+            if grep -Eqi '<canvas|<script|<iframe|Играть в|Запустить игру|data-game=' "$file"; then
+              echo "Playable HTML content found in $file"
+              exit 1
+            fi
+          done
+          test ! -e web/prototype-3d/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-
       - name: Upload website files
         uses: actions/upload-pages-artifact@v4
         with:
