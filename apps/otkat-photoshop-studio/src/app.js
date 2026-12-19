@@ -18,7 +18,8 @@
   function setupBrush(c,erase=false){c.globalAlpha=state.opacity;c.lineWidth=state.size;c.lineCap='round';c.lineJoin='round';c.strokeStyle=state.color;c.fillStyle=state.color;c.globalCompositeOperation=erase?'destination-out':'source-over';}
   function pointerDown(e){if(e.button!==0)return;const p=coords(e);state.start=p;state.last=p;state.drawing=true;board.setPointerCapture(e.pointerId);
     if(state.tool==='eyedropper'){const d=ctx.getImageData(Math.floor(p.x),Math.floor(p.y),1,1).data;if(d[3]){state.color='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');$('color').value=state.color;render();}state.drawing=false;return;}
-    if(state.tool==='line'||state.tool==='rect'){snapshot();}\n    if(state.tool==='fill'){snapshot();floodFill(activeLayer().canvas,p.x|0,p.y|0,state.color,state.opacity);render();state.drawing=false;return;}
+    if(state.tool==='line'||state.tool==='rect'){snapshot();}
+    if(state.tool==='fill'){snapshot();floodFill(activeLayer().canvas,p.x|0,p.y|0,state.color,state.opacity);render();state.drawing=false;return;}
     if(state.tool==='text'){snapshot();const t=prompt('Текстовый слой:');if(t){const c=activeLayer().canvas.getContext('2d');c.save();c.globalAlpha=state.opacity;c.fillStyle=state.color;c.font=Math.max(16,state.size*2)+'px sans-serif';c.fillText(t,p.x,p.y);c.restore();render();}state.drawing=false;return;}
     if(state.tool==='brush'||state.tool==='eraser'){snapshot();const c=activeLayer().canvas.getContext('2d');setupBrush(c,state.tool==='eraser');c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+.1,p.y+.1);c.stroke();c.globalAlpha=1;c.globalCompositeOperation='source-over';render();}
     if(state.tool==='move'){snapshot();const source=document.createElement('canvas');source.width=board.width;source.height=board.height;source.getContext('2d').drawImage(activeLayer().canvas,0,0);state.moveSource=source;state.moveOrigin={x:p.x,y:p.y};}
