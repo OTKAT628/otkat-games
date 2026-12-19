@@ -18,6 +18,14 @@ This is a working catalog. A named project is not automatically a completed game
 | OTKAT Party Circuit | Previously named standalone party game; early project, not a finished release. |
 | OTKAT Mindforge | Previously named standalone strategy/logic game; partial C# port/work existed, not a finished release. |
 | OTKAT Wild Frontier | Previously named standalone frontier/wilderness game; early project, not a finished release. |
+| OTKAT World Detective | GeoGuessr-like geography guessing game: rounds, city clues, answer options, scoring and replay. Early specification/prototype stage; not a finished release. |
+| OTKAT Arena | Earlier game concept/name; detailed scope and current implementation need recovery. |
+| OTKAT Forgotten | Earlier game concept/name; detailed scope and current implementation need recovery. |
+| OTKAT Skyrun | Earlier game concept/name; detailed scope and current implementation need recovery. |
+| OTKAT Space | Earlier game concept/name; detailed scope and current implementation need recovery. |
+| OTKAT Magic | Earlier game concept/name; detailed scope and current implementation need recovery. |
+| OTKAT Prehistoric | Earlier game concept/name; detailed scope and current implementation need recovery. |
+| OTKAT GTA-style / City RP | Earlier requested direction inspired by open-world city roleplay; final product name and separation from Arcade World need discussion. |
 
 The Roblox roadmap contains six separate experiences: Survival, Hide & Seek, two different Horror games, Anime RPG, Simulator and Racing. The two Horror games are separate products, not modes.
 
@@ -82,10 +90,12 @@ The Roblox roadmap contains six separate experiences: Survival, Hide & Seek, two
 - OTKAT AI Chat
 - OTKAT Games Tracker
 - OTKAT VPN
+- OTKAT VPN Check (separate diagnostic companion app; early version existed, full functionality requires verification)
 - OTKAT ID
 - OTKAT Stream
 - OTKAT Library
 - OTKAT Engine (separate game-engine project)
+- OTKAT Games website/catalog (web platform; not counted as a standalone native app)
 
 ## New app proposals previously presented and accepted for catalog inclusion
 1. OTKAT Photo Lab
